@@ -39,6 +39,7 @@
 - Instagram：**Meta Business Suite**（Claude in Chrome・business.facebook.com、asset_id=1455644864300237）で予約投稿する（11/24 連携済み）。インスタ本体へのブラウザログインはしない。投稿一覧は /latest/posts/published_posts/?platform=Instagram で確認。
 - note：Claude in Chrome（ai_1h_yuki）。本文は text/html の paste、YouTube URL は行末で Enter すると埋め込み。画像は、ページに一時の file input を作って file_upload → 置き場所の段落を選択して0.5秒待つ → File を paste → 置き場所の文字を Delete と BackSpace で消す。見出し画像は input.click を差しかえて「画像をアップロード」→「保存」。タグは公開設定のハッシュタグ欄。
 - X：内蔵ブラウザ（ai_1h_yuki）。**本文は改行を入れない**（execCommand で改行を入れると最後の行しか投稿されなかった・11/27）。日本語は約120字まで（長いと Premium の画面に飛ぶ）。Threads：内蔵ブラウザで本文入力後 ctrl+Enter で投稿。
+- X・Threads：execCommand の insertText だと本文が二重になったり空のままになることがある。**本文欄をクリックしてから computer type（本物のキー入力）**で入れる（11/30）。X は Edge ではログインしていないので内蔵ブラウザで。
 - PCがスリープするとすべて止まる（11/22に2回）。
 
 ## 7．最後に
