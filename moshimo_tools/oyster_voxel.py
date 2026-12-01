@@ -365,13 +365,13 @@ def frame(k, t):
         cam, tgt, fov = aim(h, 1, 22 - 3 * uu, 0.4, 2, 46)
         return shoot("harbor", cam, tgt, fov, ds, t=t)
     if k == 7:   # 商店街：歩いていく・鹿
-        dr, _ = crowd(10, 5, 34, 76, 10, 150, t)
+        dr, _ = crowd(10, 5, 30, 50, 10, 150, t)
         ds = dr + [deer(48, 70, f=-1), me(64, 40 + 6 * t, f=1, step=t * 1.4)]
         c_, uu = cut(t, T, [0.55])
         if c_ == 0:
             cam = lerp((55, 50, 0), (55, 44, 16), ease(uu)); tgt = (55, FY + 18, 80)
             return shoot("sando", cam, tgt, 54, ds, t=t)
-        cam = (30, FY + 30, 40 + 6 * t + 30); tgt = (64, FY + 22, 40 + 6 * t)
+        cam = (58, FY + 40, 40 + 6 * t + 34); tgt = (64, FY + 24, 40 + 6 * t)
         return shoot("sando", cam, tgt, 50, ds, t=t)
     if k == 8:   # 殻ごと焼く → 僕の笑顔（商店街の店先）
         c_, uu = cut(t, T, [0.55])
