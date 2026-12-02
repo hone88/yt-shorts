@@ -217,7 +217,7 @@ def frame(k, t):
         cam, tgt, fov = aim(sh_, 1, 26 - 3 * u, 0.6, 4, 52, 0.32)
         img = shoot("train", cam, tgt, fov, [me(60, 8, f=1, sit=True, arms="front", face="笑顔")], t=t)
         st = 1.5 + u * 7.2
-        return panel(img, "03_thread.mp4", st, keys([(1.5, 700), (4.5, 950), (8.7, 1150)], st))
+        return panel(img, "03_thread.mp4", st, keys([(1.5, 760), (4.0, 1050), (6.5, 1330), (8.7, 1330)], st))
     if k == 9:   # 工房：作る人（想像）
         c_, uu = cut(t, T, [0.5])
         def cam_part(c, m):
