@@ -16,11 +16,11 @@ from voiceup_voxel import me, cat, bulb, phone_in_hand, mic, heart_particles, sp
     BEDX, BEDZ, BEDY, CATX, CATZ, NIGHT, COOL, PY0, PY1
 
 W, H, FPS = SV.W, SV.H, SV.FPS
-LINES = ["あ、これほしい、っておもったこと、さんびょうごに、おぼえてる？",
+LINES = ["あ、これほしい、っておもったこと、どこかに、のこしてる？",
          "シャワーちゅうに、すごいアイデア。",
          "あるいてるときにも。",
          "ねこをなでてるときも。このしゅんかんをとれる、カメラがほしい。",
-         "なのに、スマホをひらいて、つうちをみたら、わすれてる。",
+         "でも、スマホでわざわざうつほどでもないし、めんどくさい。",
          "もしも、うかんだしゅんかんに、はなすだけでのこせたら？",
          "マイクをおして、はなすだけ。もじになって、のこる。",
          "すると、しらないだれかが、わかる。おなじことを、おもってたひとがいた。",
@@ -28,7 +28,7 @@ LINES = ["あ、これほしい、っておもったこと、さんびょうご�
          "つくるひとにとっては、それが、つくるりゆうになる。",
          "これ、このどうがをつくってるだいがくせいが、ほんとうにつくった、ボイスアップ。",
          "ひだりしたのアカウントの、ハイライトからひらける。とうろくなしで、むりょう。",
-         "あなたの、あ、これほしい、さんびょうごも、おぼえてる？"]
+         "あなたの、あ、これほしい、どこかに、のこしてる？"]
 _est = [len(s) * 0.135 + 0.3 for s in LINES]
 CLIPS = [round(x * 1.05, 1) for x in _est]
 SV.CLIPS = CLIPS
@@ -188,14 +188,13 @@ def frame(k, t):
             return bedroom(t, cam, ch, 44, bulb_s=1.0, grade=(1.08, 0.98, 0.85))
         cam, tgt, fov = aim(h, -1, 28 - 3 * uu, -0.4, 4, 46)
         return bedroom(t, cam, tgt, fov, bulb_s=1.0 + 0.15 * math.sin(t * 8), face="笑顔", grade=(1.08, 0.98, 0.85))
-    if k == 4:   # スマホ → 通知が次々 → 電球が消える（青）
+    if k == 4:   # スマホを出す → 打つのはめんどくさい → 電球がしぼんで消える（はじけない）
         c_, uu = cut(t, T, [0.4])
         if c_ == 0:
             cam = (BEDX + 4, BEDY + 18, BEDZ - 30); tgt = (BEDX + 4, BEDY + 16, BEDZ - 12)
-            return bedroom(t, cam, tgt, 40, bulb_s=1.0, phone=True, grade=(0.9, 0.95, 1.15), fx=notif(uu * T * 0.4, BEDX + 4, BEDY + 14, BEDZ - 13))
-        cam, tgt, fov = aim(h, -1, 22 - 2 * uu, 0.0, 0, 44)
-        return bedroom(t, cam, tgt, fov, bulb_s=max(0.0, 1 - uu * 3), phone=True, face="驚き", grade=COOL, vign=0.6,
-                       fx=sparks(uu * 1.5, h[0], h[1] + 4, h[2]))
+            return bedroom(t, cam, tgt, 40, bulb_s=1.0, phone=True, grade=(0.95, 1.0, 1.1))
+        cam, tgt, fov = aim(h, -1, 26 - 2 * uu, 0.2, 2, 46)
+        return bedroom(t, cam, tgt, fov, bulb_s=max(0.0, 1 - uu * 1.4), phone=uu < 0.5, face="ふつう", grade=(0.95, 0.98, 1.08))
     if k == 5:   # もしも：緑の空間にマイク
         s = ease(min(1, u * 1.8))
         cam = lerp((40, 30, -30), (40, 34, -14), ease(u)); tgt = (40, 30, 40)
@@ -236,7 +235,7 @@ def frame(k, t):
             cam = lerp((30, 46, 20), (36, 40, 24), ease(uu)); tgt = (62, FY + 18, 62)
         else:
             cam = (40 + 3 * uu, FY + 34, 46); tgt = (64, FY + 26, 56)
-        img = shoot("room1", cam, tgt, 50, ds, t=t, grade=(0.8, 0.8, 1.0), vign=0.5)
+        img = shoot("room1", cam, tgt, 50, ds, t=t, grade=(1.15, 1.12, 1.2), vign=0.15)
         return panel(img, "04_open.mp4", min(3.2, 1.2 + u * 2.0), 420)
     if k == 11:  # 左下のアカウント → ハイライト → 開く（昼の部屋・明るい）
         cam = lerp((44, 34, 18), (50, 40, 10), ease(u)); tgt = (16, FY + 14, 56)

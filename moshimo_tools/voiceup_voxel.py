@@ -34,6 +34,7 @@ SV.CLIPS = CLIPS
 P_STU = {"髪": (0.1, 0.08, 0.07), "服": (0.95, 0.95, 0.95), "服2": (0.85, 0.85, 0.88), "下": (0.14, 0.17, 0.3), "靴": (0.3, 0.2, 0.14)}
 NIGHT = (1.12, 0.9, 0.72)       # 夜の部屋（電球色）
 COOL = (0.75, 0.85, 1.15)
+BRIGHT = 1.3
 EVE = (1.1, 0.85, 0.68)
 GREEN = (0.2, 0.62, 0.36)
 ASSET = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'channels', 'moshimo', 'assets', 'voiceup')
@@ -174,7 +175,8 @@ def bedroom(t, cam, tgt, fov, extra=(), bulb_s=0.0, phone=False, face="ふつう
         ds.append(bulb(h[0], h[1] + 4, h[2], bulb_s))
     if phone:
         ds.append(phone_in_hand(BEDX + 4, BEDY + 13, BEDZ - 12))
-    return shoot("room1", cam, tgt, fov, ds + list(extra), t=t, grade=grade, fx=fx, vign=vign)
+    g = tuple(x * BRIGHT for x in grade)          # 12/2 ゆうき「全体的に暗い」→ 明るく
+    return shoot("room1", cam, tgt, fov, ds + list(extra), t=t, grade=g, fx=fx, vign=vign * 0.3)
 
 
 # ---------------------------------------------------------------- 画面収録のパネル
