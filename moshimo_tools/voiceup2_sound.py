@@ -11,7 +11,7 @@ TAIL = 2.6
 DUR = VID + TAIL
 N = int(SR * DUR)
 bgm = np.zeros((N, 2)); sfx = np.zeros((N, 2))
-CLIPS = [4.7, 2.7, 1.7, 4.7, 4.1, 4.1, 3.9, 5.3, 5.3, 3.9, 5.8, 5.7, 4.1]
+CLIPS = [4.3, 2.7, 1.7, 4.7, 4.3, 4.1, 3.9, 5.3, 5.3, 3.9, 5.8, 5.7, 3.7]
 CUTS = {0: [0.5], 3: [0.45], 4: [0.4], 9: [0.5], 10: [0.45]}
 
 
@@ -54,9 +54,7 @@ put(sfx, lp(noise(2.0), 2500) * env(int(SR * 2.0), 0.1, 0.4), S[1], 0.18)   # �
 put(sfx, pop(1.3), S[1] + 0.3, 0.2)
 put(sfx, pop(1.2), S[2] + 0.2, 0.2)
 put(sfx, pop(1.5), at(3, 0.6 * CLIPS[3]), 0.2)
-for i in range(5):
-    put(sfx, tone(1300, 1300, 0.15, 0.005, 0.1), at(4, 0.05 * CLIPS[4]) + i * 0.22, 0.12)   # 通知の「ピロン」
-put(sfx, boom(0.3), at(4, 0.5 * CLIPS[4]), 0.2)
+put(sfx, whoosh(1.2, False), at(4, 0.45 * CLIPS[4]), 0.15)      # しぼむ（めんどくさい）
 put(sfx, shimmer(1.2, False), S[5] + 0.05, 0.25)               # もしも
 put(sfx, tone(880, 880, 0.12), at(6, 0.1 * CLIPS[6]), 0.12)    # マイクの「ピッ」
 put(sfx, pop(1.3), at(6, 0.85 * CLIPS[6]), 0.2)
