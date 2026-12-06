@@ -234,8 +234,7 @@ def diners(t, happy=True):
 
 
 def board(n_text, t, a=1.0, big=1.0):
-    p = (41, FY + 20, 64)
-    return [((41, FY + 25, 64), "のこりの明かり", a, 0.45, (230, 240, 230)), (p, n_text, a, 2.0 * big, GOLD)]
+    return [("のこりの明かり", 960, a, 50, (230, 240, 230)), (n_text, 1110, a, 150 * big, GOLD)]
 
 
 def flash_red(img, t):
@@ -250,6 +249,30 @@ def glow(t, p, col=(1.8, 1.3, 0.6), n=36, r=10):
         q = np.stack([p[0] + np.cos(a) * rr, p[1] + rg.uniform(-4, 8, n) + t * 6, p[2] + np.sin(a) * rr], 1)
         particles(img, depth, cam, tgt, fov, q, np.tile(C(*col), (n, 1)) * (1.3 - 0.8 * min(1, t)), 1.0)
     return fx
+
+
+def overlay(img, labels):
+    """labels: [(文字, 画面のy, 濃さ, 文字の大きさpx, 色)]。見出し（y≈770）と字幕（y≈1300〜）の間に置く"""
+    from PIL import ImageDraw
+    im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
+    lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    for text, y, a, sz, col in labels:
+        if a <= 0.01:
+            continue
+        f = SV.font(int(sz)); bb = d.textbbox((0, 0), text, font=f, anchor="mm")
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]; pad = sz * 0.3
+        d.rounded_rectangle([W / 2 - tw / 2 - pad, y - th / 2 - pad * 0.8, W / 2 + tw / 2 + pad, y + th / 2 + pad * 0.8], radius=int(sz * 0.4),
+                            fill=(15, 23, 42, int(190 * a)), outline=col + (int(255 * a),), width=max(3, int(sz) // 14))
+        d.text((W / 2, y), text, font=f, fill=col + (int(255 * a),), anchor="mm")
+    return np.asarray(Image.alpha_composite(im, lay).convert("RGB")).astype(f32) / 255
+
+
+def _shoot(*a, lab=(), **kw):
+    img = SV.shoot(*a, **kw)
+    return overlay(img, lab) if lab else img
+
+
+shoot = _shoot
 
 
 def frame(k, t):
@@ -278,12 +301,12 @@ def frame(k, t):
         c_, uu = cut(t, T, [0.5])
         face = "驚き"
         ds = [me(43, 46, f=-1, sit=True, arms="front", face=face), holding(43, 46, -1, "phone", FY + 12)]
-        tg = [((44, FY + 46, 73), "いただきます！！", min(1, t * 4), 1.3, GOLD)]
+        tg = [("いただきます！！", 1010, min(1, t * 4), 82, GOLD)]
         if t > CLIPS[k] * 0.22:
-            tg.append(((44, FY + 32, 73), "いただきます！！", min(1, (t - CLIPS[k] * 0.22) * 4), 1.3, GOLD))
+            tg.append(("いただきます！！", 1150, min(1, (t - CLIPS[k] * 0.22) * 4), 82, GOLD))
         if c_ == 0:
             cam = (44, FY + 36, 4); tgt = (42, FY + 26, 74)
-            return shoot("room", cam, tgt, 54, ds, t=t, grade=NIGHT, tg=tg, sh=0.6 if t < 0.4 or abs(t - CLIPS[k] * 0.22) < 0.3 else 0.0)
+            return shoot("room", cam, tgt, 54, ds, t=t, grade=NIGHT, lab=tg, sh=0.6 if t < 0.4 or abs(t - CLIPS[k] * 0.22) < 0.3 else 0.0)
         cam, tgt, fov = aim(h, -1, 26, -0.3, 3, 46)
         return shoot("room", cam, tgt, fov, ds, t=t, grade=NIGHT)
     if k == 3:   # 外廊下ですれ違う：おじさんはお弁当を2つ
@@ -295,12 +318,12 @@ def frame(k, t):
             return shoot("corridor", cam, tgt, 50, ds, t=t)
         oh = HEAD(58, FY, oz)
         cam, tgt, fov = aim(oh, -1, 30, 0.35, 2, 48)
-        return shoot("corridor", cam, tgt, fov, ds, t=t, tg=[((60, FY + 20, oz - 12), "2つ？", min(1, uu * 3), 1.2, CYAN)])
+        return shoot("corridor", cam, tgt, fov, ds, t=t, lab=[("2つ？", 1080, min(1, uu * 3), 90, CYAN)])
     if k == 4:   # 掲示板「のこり 12」→ 無言で食べる人たち
         c_, uu = cut(t, T, [0.45])
         if c_ == 0:
             cam = lerp((41, FY + 24, 30), (41, FY + 23, 38), ease(uu)); tgt = (41, FY + 22, 66)
-            return shoot("town", cam, tgt, 46, [lights(12)], t=t, grade=NIGHT, tg=board("12", t))
+            return shoot("town", cam, tgt, 46, [lights(12)], t=t, grade=NIGHT, lab=board("12", t))
         ds = []
         for i, (x, z) in enumerate(((40, 30), (100, 44), (96, 70), (44, 86), (100, 100))):
             P = {"髪": (0.12, 0.1, 0.08), "服": DINERS[i][0], "服2": (0.9, 0.9, 0.9), "下": DINERS[i][1], "靴": (0.25, 0.25, 0.28)}
@@ -311,7 +334,7 @@ def frame(k, t):
         c_, uu = cut(t, T, [0.4])
         if c_ == 0:
             cam = lerp((41, FY + 23, 36), (41, FY + 22, 42), ease(uu)); tgt = (41, FY + 22, 66)
-            return shoot("town", cam, tgt, 46, [lights(5)], t=t, grade=NIGHT, tg=board("5", t))
+            return shoot("town", cam, tgt, 46, [lights(5)], t=t, grade=NIGHT, lab=board("5", t))
         z = 110 - 8 * t
         cam = (82, FY + 30, z - 50); tgt = (100, FY + 18, z)
         return shoot("town", cam, tgt, 50, [lights(5), me(100, z, f=-1, step=t * 1.3)], t=t, grade=NIGHT, vign=0.35)
@@ -329,7 +352,7 @@ def frame(k, t):
         c_, uu = cut(t, T, [0.45])
         if c_ == 0:
             cam = lerp((41, FY + 23, 34), (41, FY + 22, 44), ease(uu)); tgt = (41, FY + 22, 66)
-            return shoot("town", cam, tgt, 46, [lights(1)], t=t, grade=NIGHT, tg=board("1", t), sh=0.25 if uu < 0.1 else 0)
+            return shoot("town", cam, tgt, 46, [lights(1)], t=t, grade=NIGHT, lab=board("1", t), sh=0.25 if uu < 0.1 else 0)
         cam = lerp((70, 70, 4), (70, 78, -8), ease(uu)); tgt = (70, FY + 10, 100)
         return shoot("town", cam, tgt, 58, [lights(4 - 3 * ease(min(1, uu * 2)))], t=t, grade=NIGHT)
     if k == 8:   # 病院：「あれな、ひとつは、母ちゃんの分なんよ」
@@ -348,14 +371,14 @@ def frame(k, t):
         for x, z in ((41, 33), (41, 41)):
             ds.append(lambda c, m, x=x, z=z: (put(c, m, x, x + 7, FY + 15, FY + 18, z, z + 5, (0.97, 0.97, 0.95), 1, 0.0),
                                               put(c, m, x + 1, x + 6, FY + 18, FY + 19, z + 1, z + 4, (0.98, 0.98, 0.98), 1, 0.02)))
-        tg = [((45, FY + 36, 56), "いただきます", min(1, uu * 3), 1.1, GOLD)]
+        tg = [("いただきます", 1060, min(1, uu * 3), 70, GOLD)]
         if c_ == 0:
             cam = (64, FY + 48, 2); tgt = (45, FY + 22, 56)
-            return shoot("kitchen", cam, tgt, 52, ds, t=t, grade=SEPIA, vign=0.4, tg=tg)
+            return shoot("kitchen", cam, tgt, 52, ds, t=t, grade=SEPIA, vign=0.4, lab=tg)
         cam = (40, FY + 38, 78); tgt = (45, FY + 20, 24)
         fov = 50
         return shoot("kitchen", cam, tgt, fov, ds, t=t, grade=SEPIA, vign=0.4, fx=glow(uu, (45, FY + 30, 40)),
-                     tg=[((45, FY + 36, 22), "いただきます", min(1, uu * 3), 1.1, GOLD)])
+                     lab=[("いただきます", 1060, min(1, uu * 3), 70, GOLD)])
     if k == 10:  # 病院：「わしが守っとったんかもな」→ 二人
         oh = HEAD(42, FY + 8, 62, sit=True)
         ds = [oji(42, 62, f=-1, P=P_OJI_PJ, fy=FY + 8, sit=True), me(64, 48, f=-1, face="ふつう")]
@@ -389,7 +412,7 @@ def frame(k, t):
             return shoot("feast", cam, tgt, 56, [lights(2, True)] + ds, t=t, grade=NIGHT)
         oh = HEAD(71, FY, 90, sit=True)
         cam, tgt, fov = aim(oh, -1, 34, 0.0, 8, 50)
-        return shoot("feast", cam, tgt, fov, [lights(2, True)] + ds, t=t, grade=NIGHT, tg=[((71, FY + 36, 88), "せーの", min(1, uu * 3), 0.7, CYAN)])
+        return shoot("feast", cam, tgt, fov, [lights(2, True)] + ds, t=t, grade=NIGHT, lab=[("せーの", 1080, min(1, uu * 3), 90, CYAN)])
     if k == 14:  # 「いただきます！！」→ 町じゅうの明かりがつく
         c_, uu = cut(t, T, [0.35])
         ds = diners(t, happy=True) + [oji(67, 90, f=-1, face="笑顔", sit=True, arms="up"), me(76, 90, f=-1, face="笑顔", sit=True, arms="up")]
@@ -397,17 +420,17 @@ def frame(k, t):
             n = 2 + 600 * ease(min(1, uu * 1.2))
             cam = (70, 40, 44); tgt = (70, FY + 20, 90)
             return shoot("feast", cam, tgt, 54, [lights(n, True)] + ds, t=t, grade=NIGHT,
-                         tg=[((70, FY + 26, 70), "いただきます！！", min(1, uu * 5), 0.9, GOLD)], sh=0.4 if uu < 0.15 else 0)
+                         lab=[("いただきます！！", 1080, min(1, uu * 5), 96, GOLD)], sh=0.4 if uu < 0.15 else 0)
         cam = lerp((70, 52, 20), (70, 76, -14), ease(uu)); tgt = (70, FY + 18, 100)
         return shoot("feast", cam, tgt, 60, [lights(999, True)] + ds, t=t, grade=(1.0, 0.98, 1.05),
-                     tg=[((70, FY + 40, 120), "のこりの明かり 999+", min(1, uu * 3), 2.6, GOLD)], fx=glow(uu, (70, FY + 30, 80), (1.8, 1.2, 0.5), 80, 30))
+                     lab=[("のこりの明かり 999+", 1080, min(1, uu * 3), 78, GOLD)], fx=glow(uu, (70, FY + 30, 80), (1.8, 1.2, 0.5), 80, 30))
     if k == 15:  # 壁ごしに2つの声 → 僕が手を合わせる → こっちを見る
         c_, uu = cut(t, T, [0.5])
         ds = [me(43, 46, f=-1, sit=True, face="笑顔", arms="front"), lambda c, m: bento(c, m, 39, FY + 9, 30)]
         if c_ == 0:
-            tg = [((46, FY + 46, 73), "いただきます！", min(1, uu * 4), 1.7, GOLD), ((40, FY + 30, 73), "いただきます！", min(1, max(0, uu - 0.3) * 4), 1.7, GOLD)]
+            tg = [("いただきます！", 1010, min(1, uu * 4), 80, GOLD), ("いただきます！", 1150, min(1, max(0, uu - 0.3) * 4), 80, GOLD)]
             cam = (44, FY + 36, 4); tgt = (42, FY + 26, 74)
-            return shoot("room", cam, tgt, 54, ds, t=t, grade=WARM, tg=tg)
+            return shoot("room", cam, tgt, 54, ds, t=t, grade=WARM, lab=tg)
         h = HEAD(43, FY, 46, sit=True)
         cam, tgt, fov = aim(h, -1, 24 - 3 * uu, 0.0, 2, 44)
         return shoot("room", cam, tgt, fov, ds, t=t, grade=WARM)
