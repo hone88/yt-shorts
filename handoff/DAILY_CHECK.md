@@ -53,3 +53,8 @@
 - ブラウザ操作（tabs_context など）が何時間も返ってこないことがある。投稿は締め切りの2時間前までに始める。
 - 毎日チェックの最後の「翌日の予約」は、PROGRESS_STATUS を書く前に先に入れる（12/2 に入れ忘れて3日止まった）。
 - note の見出し画像の強調色は**いつも水色（#22d3ee）**。結果の良し悪しで色を変えない（12/5 ゆうきOK。32・37日目のピンクは水色に差しかえる）。
+
+## 12/7 追記
+- 内蔵ブラウザで note が使える（ログイン済み）。editor.note.com から raw.githubusercontent.com への fetch は通る → 本文 json・画像を fetch して paste、見出し画像も input.click 差しかえでOK。
+- 内蔵ブラウザの business.facebook.com は未ログイン（パスワードは入れない）→ Business Suite は Edge で。
+- TikTok は CSP で外部 fetch・window.open が通らない → TikTok への動画アップは Edge（file_upload）で。
