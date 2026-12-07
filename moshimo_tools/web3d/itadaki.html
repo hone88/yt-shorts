@@ -304,8 +304,8 @@ SC[3] = (t, D) => {   // 外廊下ですれ違う。いつもお弁当を2つ
   bag.visible = true; bag.position.set(ox - 0.85, 1.0, oz); bag.rotation.y = -PI / 2;
   const { i } = camShots(u, [sh(0, orb([0, 1.6, 6.3], 9, PI / 2 + 0.06, 8), orb([0, 1.6, 6.3], 7, PI / 2 + 0.05, 6), 46),
     sh(0.4, orb([ox - 0.85, 1.2, oz], 2.8, -0.35, 14), orb([ox - 0.85, 1.2, oz], 2.0, -0.3, 12), 40),
-    sh(0.7, orb(HEAD_ST(mx, oz + 0.8), 3.0, PI / 2 + 1.0, 6), orb(HEAD_ST(mx, oz + 0.8), 2.3, PI / 2 + 0.9, 4), 38)]);
-  if (i === 2) { ME.P.rotation.y = PI / 2 + 0.9; showSprite(sprite('2つ？', '#9fe8ff'), mx + 0.3, 3.4, oz + 1.0, 1, 0.32); }
+    sh(0.7, orb(HEAD_ST(mx, oz + 0.8), 3.0, PI / 2 - 0.45, 6), orb(HEAD_ST(mx, oz + 0.8), 2.3, PI / 2 - 0.5, 4), 38)]);
+  if (i === 2) { ME.P.rotation.y = PI / 2 - 0.55; showSprite(sprite('2つ？', '#9fe8ff'), mx + 0.2, 3.3, oz + 0.9, 1, 0.3); }
 };
 const BOARD = [T0 - 9.5, 2.4, 6], BYAW = PI / 2 - 0.35;
 SC[4] = (t, D) => {   // 掲示板「12」→ スマホを見ながら歩く人
