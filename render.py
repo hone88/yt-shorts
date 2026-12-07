@@ -102,6 +102,40 @@ def overlay(scene, i, n, style):
     return img
 
 
+def word_chunks(text):
+    """字幕を1語ずつ出すモード用：句読点で区切り、長い所は半分に割る（2〜8文字くらい）"""
+    import re
+    t = text.replace("\n", "。").replace("「", "。").replace("」", "。")
+    parts = [x for x in re.split(r"[、。！？!?…\s]+", t) if x]
+    out = []
+    for x in parts:
+        while len(x) > 10:
+            # 助詞のあと（を・は・が・に・で・と・の・も）で、まん中に近いところで割る
+            cand = [i + 1 for i, ch in enumerate(x[:-2]) if ch in "をはが" and 2 <= i + 1 <= len(x) - 2] or \
+                   [i + 1 for i, ch in enumerate(x[:-2]) if ch in "にでとのもへ" and 2 <= i + 1 <= len(x) - 2]
+            k = min(cand, key=lambda i: abs(i - len(x) / 2)) if cand else (len(x) + 1) // 2
+            out.append(x[:k]); x = x[k:]
+        out.append(x)
+    return out or [text[:8]]
+
+
+def word_overlays(scene, secs, img_dir, i):
+    """1語ずつの字幕（画面下の真ん中・白い字に黒いふち）。[(png, 開始, 終了)]"""
+    ws = word_chunks(scene["narration"])
+    tot = sum(len(w) for w in ws)
+    t, res = 0.0, []
+    for k, w in enumerate(ws):
+        dur = secs * len(w) / tot
+        img = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+        size = 72
+        while size > 48 and d.textlength(w, font=font(size)) > W - 160:
+            size -= 4
+        outlined(d, (W / 2, 1440), w, font(size), INK, width=7)
+        pth = img_dir / f"{i:02d}_w{k:02d}.png"; img.save(pth)
+        res.append((pth, t, t + dur)); t += dur
+    return res
+
+
 def find_clip(base, i):
     for ext in ("mp4", "mov", "webm"):
         p = base / "clips" / f"{i + 1:02d}.{ext}"
@@ -130,25 +164,39 @@ def main():
     segs = []
     enc = ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2"]
+    words = script.get("caption_mode") == "words"
+    starts, acc = [], 0.0
     for i, s in enumerate(scenes):
         ov = overlay(s, i, len(scenes), style)
         wav = base / "audio" / f"{i:02d}.wav"
         secs = duration(wav)
+        starts.append(round(acc, 2)); acc += secs
         seg = seg_dir / f"{i:02d}.mp4"
         clip = find_clip(base, i)
         if clip:
             # 自分で作った動画クリップを背景に敷き、文字を重ねる。
             # 声より短いクリップはループさせず（ループすると冒頭に戻る瞬間がチラついて見える）、
             # ゆっくり再生にして声の長さに合わせる。長いクリップは途中で切る。
-            ov_png = img_dir / f"{i:02d}_overlay.png"
-            ov.save(ov_png)
             stretch = max(1.0, (secs + 0.1) / max(duration(clip), 0.1))
-            vf = (f"[0:v]setpts={stretch:.4f}*(PTS-STARTPTS),"
-                  f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-                  f"fps=30,setsar=1,tpad=stop_mode=clone:stop_duration=1[bg];"
-                  f"[bg][1:v]overlay=0:0[v]")
-            run(["ffmpeg", "-y", "-i", str(clip), "-i", str(ov_png), "-i", str(wav),
-                 "-filter_complex", vf, "-map", "[v]", "-map", "2:a", "-t", f"{secs:.3f}", *enc, str(seg)])
+            base_vf = (f"[0:v]setpts={stretch:.4f}*(PTS-STARTPTS),"
+                       f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                       f"fps=30,setsar=1,tpad=stop_mode=clone:stop_duration=1[bg0];")
+            if words:
+                wl = word_overlays(s, secs, img_dir, i)
+                ins, vf, prev = [], base_vf, "bg0"
+                for k, (pth, a, b) in enumerate(wl):
+                    ins += ["-i", str(pth)]
+                    vf += f"[{prev}][{k + 1}:v]overlay=0:0:enable='between(t,{a:.3f},{b:.3f})'[o{k}];"
+                    prev = f"o{k}"
+                vf = vf[:-1].rsplit("[", 1)[0] + "[v]"
+                run(["ffmpeg", "-y", "-i", str(clip), *ins, "-i", str(wav),
+                     "-filter_complex", vf, "-map", "[v]", "-map", f"{len(wl) + 1}:a", "-t", f"{secs:.3f}", *enc, str(seg)])
+            else:
+                ov_png = img_dir / f"{i:02d}_overlay.png"
+                ov.save(ov_png)
+                vf = base_vf + "[bg0][1:v]overlay=0:0[v]"
+                run(["ffmpeg", "-y", "-i", str(clip), "-i", str(ov_png), "-i", str(wav),
+                     "-filter_complex", vf, "-map", "[v]", "-map", "2:a", "-t", f"{secs:.3f}", *enc, str(seg)])
         else:
             png = img_dir / f"{i:02d}.png"
             bg = background(base / "images" / f"{i:02d}.png").convert("RGBA")
@@ -185,6 +233,7 @@ def main():
 AIのファクトチェックで直した点:
 {checks}
 投稿前に、言い過ぎや事実の間違いがないか一度見てください。
+場面の開始秒: {",".join(str(x) for x in starts)}
 """
     (base / "upload_memo.txt").write_text(memo, encoding="utf-8")
     print(f"動画: {out}（{dur:.1f}秒）")

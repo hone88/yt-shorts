@@ -1,0 +1,424 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+// 33本目（長編）「いただきます／明かりが消える町」— three.js 版（12/7 ゆうきOK：明るい3D・寄り引き・場所8か所以上・文字だけの場面なし）
+// 登場人物・町はすべてオリジナル。window.renderAt(k, t) で場面 k の t 秒目を描いて PNG を返す。
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const W = +(new URLSearchParams(location.search).get('w') || 720), H = W * 16 / 9;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.2;
+document.body.appendChild(R.domElement);
+const S = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(42, W / H, 0.1, 400);
+const hemi = new THREE.HemisphereLight('#ffffff', '#c9a27a', 1.1); S.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1d6', 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 0.5, far: 80 }); S.add(sun); S.add(sun.target);
+
+// ---------------------------------------------------------------- 部品
+const mats = {};
+const M = (c, r = 0.8, e = null, ei = 0) => { const k = c + r + e + ei; if (!mats[k]) mats[k] = new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: e || '#000000', emissiveIntensity: ei }); return mats[k]; };
+const geo = {};
+const RB = (w, h, d, rad) => { const k = [w, h, d, rad].join(); if (!geo[k]) geo[k] = new RoundedBoxGeometry(w, h, d, 2, Math.min(rad, Math.min(w, h, d) / 2 - 1e-3)); return geo[k]; };
+function box(par, w, h, d, c, x, y, z, rad = 0.05, mat = null) {
+  const m = new THREE.Mesh(RB(w, h, d, rad), mat || M(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; par.add(m); return m;
+}
+function grp(par, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); par.add(g); return g; }
+function texCanvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function plane(par, w, h, tex, x, y, z, ry = 0, emis = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: emis ? '#ffffff' : '#000', emissiveMap: emis ? tex : null, emissiveIntensity: emis }));
+  m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; par.add(m); return m;
+}
+
+// 顔（表情は絵を差しかえ）
+const SKIN = '#f2c6a0';
+function faceTex(kind, opt = {}) {
+  return texCanvas(128, 128, (g) => {
+    g.fillStyle = opt.skin || SKIN; g.fillRect(0, 0, 128, 128);
+    const ey = 60, lx = 42, rx = 86;
+    g.fillStyle = '#222'; g.strokeStyle = '#222'; g.lineCap = 'round';
+    if (kind === 'closed' || kind === 'smile2') { g.lineWidth = 5; g.beginPath(); g.arc(lx, ey + 4, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(rx, ey + 4, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    else if (kind === 'surprise') { g.beginPath(); g.ellipse(lx, ey, 9, 12, 0, 0, 7); g.ellipse(rx, ey, 9, 12, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(lx + 2, ey - 4, 3.5, 0, 7); g.arc(rx + 2, ey - 4, 3.5, 0, 7); g.fill(); }
+    else if (kind === 'sad') { g.beginPath(); g.ellipse(lx, ey + 2, 6, 8, 0, 0, 7); g.ellipse(rx, ey + 2, 6, 8, 0, 0, 7); g.fill(); g.lineWidth = 4; g.beginPath(); g.moveTo(lx - 10, ey - 18); g.lineTo(lx + 8, ey - 13); g.moveTo(rx + 10, ey - 18); g.lineTo(rx - 8, ey - 13); g.stroke(); }
+    else { g.beginPath(); g.ellipse(lx, ey, 7, 10, 0, 0, 7); g.ellipse(rx, ey, 7, 10, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(lx + 2, ey - 4, 3, 0, 7); g.arc(rx + 2, ey - 4, 3, 0, 7); g.fill(); }
+    if (opt.old) { g.strokeStyle = '#6b5a4a'; g.lineWidth = 3; g.beginPath(); g.arc(lx, ey, 15, 0, 7); g.stroke(); g.beginPath(); g.arc(rx, ey, 15, 0, 7); g.stroke(); g.beginPath(); g.moveTo(lx + 15, ey); g.lineTo(rx - 15, ey); g.stroke(); g.fillStyle = '#cfcfcf'; g.fillRect(lx - 14, ey - 28, 26, 6); g.fillRect(rx - 12, ey - 28, 26, 6); }
+    g.strokeStyle = '#7a3b2e'; g.fillStyle = '#7a3b2e'; g.lineWidth = 5;
+    if (kind === 'smile' || kind === 'smile2' || kind === 'closed') { g.beginPath(); g.arc(64, 82, 13, 0.15, Math.PI - 0.15); g.stroke(); }
+    else if (kind === 'talk' || kind === 'shout') { g.beginPath(); g.ellipse(64, 90, kind === 'shout' ? 13 : 9, kind === 'shout' ? 12 : 7, 0, 0, 7); g.fill(); }
+    else if (kind === 'surprise') { g.beginPath(); g.ellipse(64, 92, 7, 9, 0, 0, 7); g.fill(); }
+    else if (kind === 'sad') { g.beginPath(); g.arc(64, 98, 10, Math.PI + 0.4, -0.4); g.stroke(); }
+    else { g.beginPath(); g.moveTo(54, 88); g.lineTo(74, 88); g.stroke(); }
+    if (kind !== 'sad') { g.fillStyle = 'rgba(240,120,120,.35)'; g.beginPath(); g.arc(28, 84, 9, 0, 7); g.arc(100, 84, 9, 0, 7); g.fill(); }
+    if (opt.lash) { g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(lx - 9, ey - 9); g.lineTo(lx - 14, ey - 14); g.moveTo(rx + 9, ey - 9); g.lineTo(rx + 14, ey - 14); g.stroke(); }
+  });
+}
+const FACES = {};
+function face(kind, opt = {}) { const k = kind + JSON.stringify(opt); if (!FACES[k]) FACES[k] = new THREE.MeshStandardMaterial({ map: faceTex(kind, opt), roughness: 0.8 }); return FACES[k]; }
+
+function person(par, o) {
+  const P = grp(par); P.userData = o;
+  const pants = M(o.pants), shirt = M(o.shirt), skin = M(o.skin || SKIN), hair = M(o.hair);
+  const legs = [-0.2, 0.2].map(x => { const g = grp(P, x, 0.9, 0); box(g, 0.36, 0.9, 0.4, 0, 0, -0.45, 0, 0.08, pants); box(g, 0.38, 0.14, 0.46, 0, 0, -0.85, 0.03, 0.05, M(o.shoes || '#333')); return g; });
+  box(P, 0.85, 0.95, 0.5, 0, 0, 1.37, 0, 0.1, shirt);
+  if (o.apron) box(P, 0.7, 0.9, 0.05, 0, 0, 1.25, 0.27, 0.02, M(o.apron));
+  const arms = [-0.6, 0.6].map(x => { const g = grp(P, x, 1.78, 0); box(g, 0.3, 0.8, 0.34, 0, 0, -0.38, 0, 0.08, shirt); box(g, 0.28, 0.16, 0.3, 0, 0, -0.84, 0, 0.06, skin); return g; });
+  const head = grp(P, 0, 1.85, 0);
+  const hm = new THREE.Mesh(RB(0.8, 0.8, 0.8, 0.16), [skin, skin, skin, skin, face('normal', o.fopt), skin]); hm.position.y = 0.42; hm.castShadow = true; head.add(hm);
+  box(head, 0.86, 0.24, 0.86, 0, 0, 0.82, -0.03, 0.1, hair); box(head, 0.86, 0.6, 0.2, 0, 0, 0.6, -0.36, 0.08, hair);
+  if (o.bun) box(head, 0.36, 0.36, 0.3, 0, 0, 0.72, -0.52, 0.15, hair);
+  if (o.long) { box(head, 0.2, 0.55, 0.7, 0, -0.38, 0.45, -0.05, 0.08, hair); box(head, 0.2, 0.55, 0.7, 0, 0.38, 0.45, -0.05, 0.08, hair); }
+  return { P, legs, arms, head, hm, o, setFace(k) { hm.material[4] = face(k, o.fopt); } };
+}
+// ポーズ：stand / walk(ph) / sit（床にすわる）/ chair（いすにすわる）・腕：down / front / up / together（手を合わせる）/ wave / hold
+function pose(p, { at = [0, 0, 0], ry = 0, walk = null, sit = false, chair = false, arms = 'down', face = null, nod = 0, jump = 0 }) {
+  p.P.position.set(at[0], at[1] + (sit ? -0.72 : chair ? -0.42 : 0) + jump, at[2]); p.P.rotation.y = ry;
+  const sw = walk === null ? 0 : Math.sin(walk * Math.PI * 2) * 0.55;
+  p.legs[0].rotation.x = sit || chair ? -Math.PI / 2 : sw; p.legs[1].rotation.x = sit || chair ? -Math.PI / 2 : -sw;
+  const A = { down: [0, 0, 0.05], front: [-1.2, -1.2, 0.1], up: [-2.9, -2.9, 0.15], together: [-1.25, -1.25, -0.42], wave: [0, -2.7, 0.1], hold: [-0.9, -0.9, 0.12], phone: [-1.1, -0.3, -0.25] }[arms];
+  p.arms[0].rotation.set(A[0] + (walk !== null && arms === 'down' ? -sw * 0.8 : 0), 0, -A[2]);
+  p.arms[1].rotation.set(A[1] + (walk !== null && arms === 'down' ? sw * 0.8 : 0), 0, A[2]);
+  p.head.rotation.x = nod;
+  if (face) p.setFace(face);
+  p.P.visible = true;
+}
+
+// 文字のスプライト（マンガの描き文字。箱は使わない）
+const SPR = {};
+function sprite(text, col = '#ffd54a', size = 1) {
+  const k = text + col; if (!SPR[k]) {
+    const t = texCanvas(1024, 256, (g, w, h) => { g.font = '900 150px "Noto Sans CJK JP", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = '#2a1a10'; g.strokeText(text, w / 2, h / 2); g.fillStyle = col; g.fillText(text, w / 2, h / 2); });
+    SPR[k] = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); SPR[k].renderOrder = 999; S.add(SPR[k]);
+  }
+  const s = SPR[k]; s.userData.size = size; return s;
+}
+function showSprite(s, x, y, z, a = 1, pop = 1) { s.visible = a > 0.01; s.position.set(x, y, z); const k = s.userData.size * pop; s.scale.set(4 * k, 1 * k, 1); s.material.opacity = a; }
+
+// ---------------------------------------------------------------- 場所（セット）
+const SETS = {};
+function set(name, x, z) { const g = grp(S, x, 0, z); g.visible = false; SETS[name] = g; return g; }
+function floorWood(par, w, d, c1 = '#c8915a', c2 = '#a8743f') { box(par, w, 0.2, d, 0, 0, -0.1, 0, 0.02, M(c1)); for (let i = -w / 2; i < w / 2; i += 0.5) box(par, 0.03, 0.01, d, 0, i, 0.005, 0, 0.004, M(c2)); }
+function bento(par, x, y, z, s = 1) {
+  const g = grp(par, x, y, z); g.scale.setScalar(s);
+  box(g, 0.7, 0.2, 0.5, '#2b3f8f', 0, 0.1, 0, 0.04, M('#2b3f8f')); box(g, 0.3, 0.05, 0.4, 0, -0.12, 0.22, 0, 0.02, M('#fafafa'));
+  box(g, 0.15, 0.06, 0.18, 0, 0.12, 0.22, -0.09, 0.02, M('#f2c230')); box(g, 0.15, 0.06, 0.18, 0, 0.12, 0.22, 0.1, 0.02, M('#d9472b')); return g;
+}
+function chabudai(par, x, z) { const g = grp(par, x, 0, z); box(g, 2.2, 0.15, 1.4, 0, 0, 0.75, 0, 0.05, M('#a0662f')); for (const [a, b] of [[-0.9, -0.5], [0.9, -0.5], [-0.9, 0.5], [0.9, 0.5]]) box(g, 0.12, 0.7, 0.12, 0, a, 0.35, b, 0.03, M('#8a5426')); return g; }
+function shelf(par, x, z, ry = 0) { const g = grp(par, x, 0, z); g.rotation.y = ry; box(g, 1.6, 2.4, 0.5, 0, 0, 1.2, 0, 0.04, M('#b07a45')); const bc = ['#d64545', '#3b7dd8', '#f0b429', '#3fa66b', '#8e5cc9']; for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) box(g, 0.18, 0.55, 0.35, 0, -0.6 + i * 0.24, 0.5 + r * 0.78, 0.15, 0.02, M(bc[(i + r) % 5])); return g; }
+function plant(par, x, z) { const g = grp(par, x, 0, z); box(g, 0.5, 0.5, 0.5, 0, 0, 0.25, 0, 0.08, M('#d9895b')); box(g, 0.7, 0.8, 0.7, 0, 0, 0.9, 0, 0.3, M('#5aa65a')); }
+function windowLight(par, x, y, z, w, h, ry, col = '#dff2ff', ei = 1.2) { const m = box(par, 0.05, h, w, 0, x, y, z, 0.02, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: ei })); m.rotation.y = ry; m.castShadow = false; return m; }
+
+// アパートの2部屋（左：おじさん／右：僕）。間の壁 x=0。上から見下ろせるよう天井はなし
+const apt = set('apt', 0, 0);
+function room(par, side, wallc, floorc) {
+  const g = grp(par, side * 5, 0, 0); floorWood(g, 10, 10, floorc[0], floorc[1]);
+  box(g, 10, 5, 0.2, 0, 0, 2.5, -5, 0.02, M(wallc));
+  windowLight(g, side * 4.9, 2.8, -1, 2.6, 2.2, 0, '#e9f6ff');
+  box(g, 0.2, 5, 10, 0, side * 5, 2.5, 0, 0.02, M(wallc));
+  const lamp = box(g, 1.4, 0.15, 1.4, 0, 0, 4.6, 0, 0.07, new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#fff1cc', emissiveIntensity: 1.5 }));
+  return g;
+}
+const myRoom = room(apt, 1, '#f4efe6', ['#c8915a', '#a8743f']), ojRoom = room(apt, -1, '#efe6d6', ['#b98552', '#956236']);
+box(apt, 0.25, 5, 10, 0, 0, 2.5, 0, 0.02, M('#f6f1e8'));          // 間の壁
+chabudai(myRoom, -2, 0.4); shelf(myRoom, 2.6, -4.6); plant(myRoom, 4.2, -3.8);
+box(myRoom, 2.2, 0.5, 1.2, 0, -3.2, 0.25, -3.6, 0.15, M('#d9dde6')); box(myRoom, 2.2, 0.35, 1.2, 0, -3.2, 0.6, -3.6, 0.15, M('#6c8fd1')); // ベッド
+const myBento = bento(myRoom, -1.8, 0.83, 0.5);
+const phone = grp(myRoom, 0, 0, 0); box(phone, 0.32, 0.55, 0.06, 0, 0, 0, 0, 0.03, M('#1d1d22')); const phScr = box(phone, 0.27, 0.48, 0.02, 0, 0, 0, 0.035, 0.01, new THREE.MeshStandardMaterial({ color: '#8fd3ff', emissive: '#8fd3ff', emissiveIntensity: 1.4 }));
+chabudai(ojRoom, 2, 0.4); bento(ojRoom, 1.55, 0.83, 0.4); bento(ojRoom, 2.45, 0.83, 0.4);
+box(ojRoom, 1.2, 1.6, 0.6, 0, -3.5, 0.8, -4.5, 0.05, M('#8b5a33')); // たんす
+const photo = texCanvas(256, 320, (g) => { g.fillStyle = '#f3e6c8'; g.fillRect(0, 0, 256, 320); g.fillStyle = '#7a5230'; g.fillRect(0, 0, 256, 16); g.fillRect(0, 304, 256, 16); g.fillRect(0, 0, 16, 320); g.fillRect(240, 0, 16, 320); g.fillStyle = '#e9b8b8'; g.beginPath(); g.arc(128, 150, 60, 0, 7); g.fill(); g.fillStyle = '#5a3b26'; g.beginPath(); g.arc(128, 110, 62, Math.PI, 0); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(108, 150, 6, 0, 7); g.arc(148, 150, 6, 0, 7); g.fill(); g.strokeStyle = '#7a3b2e'; g.lineWidth = 5; g.beginPath(); g.arc(128, 172, 14, 0.2, Math.PI - 0.2); g.stroke(); });
+plane(ojRoom, 0.5, 0.62, photo, -3.5, 1.95, -4.19, 0);            // たんすの上の写真（奥さん）
+box(ojRoom, 0.12, 0.25, 0.12, 0, -3.15, 1.72, -4.3, 0.03, M('#e86b6b'));
+// 外廊下（部屋の手前 z=5〜7.5）
+box(apt, 20, 0.2, 2.6, 0, 0, -0.1, 6.3, 0.02, M('#b9b6ae'));
+box(apt, 20, 1.1, 0.15, 0, 0, 0.55, 7.55, 0.03, M('#8f9399'));
+const DOORS = []; for (const x of [-2.5, 2.5]) { DOORS.push(box(apt, 1.2, 2.3, 0.1, 0, x, 1.15, 5.0, 0.03, M('#8b5a33')), box(apt, 0.12, 0.12, 0.08, 0, x + 0.42, 1.1, 5.08, 0.02, M('#d8b84a'))); }
+box(apt, 20, 5, 0.2, 0, 0, 2.5, 4.9, 0.02, M('#e9e2d3')).visible = true;
+const frontWall = apt.children[apt.children.length - 1];
+for (const x of [-2.5, 2.5]) { /* ドアは壁の手前 */ }
+
+// 町（通り：z に長い道。両側に窓のある建物・街灯・掲示板・シャッター）
+const town = set('town', 200, 0);
+box(town, 60, 0.2, 140, 0, 0, -0.1, 0, 0.02, M('#7d7f86'));
+for (let z = -66; z < 70; z += 8) box(town, 0.3, 0.02, 3, 0, 0, 0.01, z, 0.01, M('#f0f0e8'));
+box(town, 6, 0.3, 140, 0, -9, 0.15, 0, 0.03, M('#c9c3b6')); box(town, 6, 0.3, 140, 0, 9, 0.15, 0, 0.03, M('#c9c3b6'));
+const WIN = []; const rng = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const bcols = ['#e8d8c0', '#c9d3de', '#e3b9a0', '#f1ece4', '#b8c2cc', '#d9c6e0', '#c7e0cf'];
+for (const side of [-1, 1]) {
+  let z = -66;
+  while (z < 66) {
+    const d = 7 + Math.floor(rng() * 4), h = 6 + Math.floor(rng() * 9), x = side * 16;
+    box(town, 8, h, d - 0.3, bcols[Math.floor(rng() * 7)], x, h / 2, z + d / 2, 0.08);
+    const shutter = side < 0 && z > -10 && z < 20;                         // 商店街：シャッターの店
+    if (shutter) { box(town, 0.1, 2.6, d - 1.2, '#a9adb4', x - side * -(-4.06), 1.4, z + d / 2, 0.02); for (let yy = 0.3; yy < 2.7; yy += 0.25) box(town, 0.12, 0.04, d - 1.2, '#8c9098', x - side * -(-4.07), yy, z + d / 2, 0.01); box(town, 0.12, 0.6, d - 0.8, ['#d64545', '#3b7dd8', '#f0b429'][Math.floor(rng() * 3)], x + 4.07, 3.2, z + d / 2, 0.02); }
+    for (let y = shutter ? 4.4 : 1.8; y < h - 0.8; y += 1.8) for (let zz = z + 1; zz < z + d - 1.2; zz += 1.6) {
+      const m = new THREE.MeshStandardMaterial({ color: '#2a3346', emissive: '#ffcf80', emissiveIntensity: 0, roughness: 0.3 });
+      const w = new THREE.Mesh(RB(0.08, 1.0, 0.9, 0.02), m); w.position.set(x - side * 4.02, y, zz + 0.45); town.add(w); WIN.push(w);
+    }
+    z += d;
+  }
+}
+// 奥のアパート（正面に窓。僕の部屋の窓 MYWIN）
+box(town, 30, 12, 6, '#eadfcc', 0, 6, 74, 0.1);
+let MYWIN = null;
+for (let y = 1.8; y < 11; y += 2.2) for (let x = -13; x <= 13; x += 2.2) {
+  const m = new THREE.MeshStandardMaterial({ color: '#2a3346', emissive: '#ffcf80', emissiveIntensity: 0, roughness: 0.3 });
+  const w = new THREE.Mesh(RB(1.2, 1.3, 0.1, 0.03), m); w.position.set(x, y, 70.95); town.add(w);
+  if (Math.abs(x - 0.2) < 0.2 && Math.abs(y - 6.2) < 0.2) MYWIN = w; else WIN.push(w);
+}
+const LAMPS = [];
+for (let z = -60; z < 66; z += 14) for (const x of [-11.2, 11.2]) {
+  box(town, 0.18, 4.6, 0.18, '#4b4f57', x, 2.3, z, 0.04);
+  const m = new THREE.MeshStandardMaterial({ color: '#555', emissive: '#ffe3a8', emissiveIntensity: 0 });
+  const b = new THREE.Mesh(RB(0.6, 0.35, 0.6, 0.1), m); b.position.set(x, 4.7, z); town.add(b); LAMPS.push(b); WIN.unshift(b);
+}
+// 掲示板（数字は絵を差しかえ）
+const board = grp(town, -9.5, 0, 6); board.rotation.y = Math.PI / 2 - 0.35;
+box(board, 0.15, 1.6, 0.15, '#6b4a2b', -1.1, 0.8, 0); box(board, 0.15, 1.6, 0.15, '#6b4a2b', 1.1, 0.8, 0);
+box(board, 2.6, 1.9, 0.15, '#7a5533', 0, 2.4, 0, 0.04); const boardFace = plane(board, 2.35, 1.65, null, 0, 2.4, 0.09);
+const BTX = {};
+function boardText(n) { if (!BTX[n]) BTX[n] = texCanvas(512, 360, (g, w, h) => { g.fillStyle = '#2f5a3e'; g.fillRect(0, 0, w, h); g.fillStyle = '#f5f1e6'; g.font = '900 52px "Noto Sans CJK JP", sans-serif'; g.textAlign = 'center'; g.fillText('まちの のこりの あかり', w / 2, 80); g.font = '900 180px "Noto Sans CJK JP", sans-serif'; g.fillStyle = '#ffd54a'; g.fillText(String(n), w / 2, 280); }); boardFace.material.map = BTX[n]; boardFace.material.emissive = new THREE.Color('#ffffff'); boardFace.material.emissiveMap = BTX[n]; boardFace.material.emissiveIntensity = 0.25; boardFace.material.needsUpdate = true; }
+// 長いテーブル（退院の日）とちょうちん
+const feast = grp(town, 0, 0, 30); feast.visible = false;
+box(feast, 9, 0.15, 1.4, '#ffffff', 0, 0.95, 0, 0.04); for (const x of [-4.2, 4.2]) for (const z of [-0.55, 0.55]) box(feast, 0.12, 0.9, 0.12, '#8a5426', x, 0.45, z, 0.03);
+for (let x = -4; x <= 4; x += 1) { box(feast, 0.45, 0.12, 0.45, '#ffffff', x, 1.08, -0.3, 0.05); box(feast, 0.3, 0.06, 0.3, ['#f6f6f2', '#e3864a', '#68a65c'][(x + 4) % 3], x, 1.16, -0.3, 0.05); box(feast, 0.45, 0.12, 0.45, '#ffffff', x + 0.5, 1.08, 0.3, 0.05); }
+const LANT = []; for (let x = -10; x <= 10; x += 1.4) { const m = new THREE.MeshStandardMaterial({ color: '#e05a3a', emissive: '#ff7a4a', emissiveIntensity: 0.0 }); const l = new THREE.Mesh(RB(0.5, 0.65, 0.5, 0.2), m); l.position.set(x, 5.2 - 0.6 * Math.sin((x + 10) / 20 * Math.PI), 0); feast.add(l); LANT.push(l); }
+// 救急車
+const amb = grp(town, 0, 0, 60); amb.visible = false;
+box(amb, 2.2, 2.2, 4.6, '#f7f7f7', 0, 1.4, 0, 0.2); box(amb, 2.22, 0.3, 4.62, '#d33b3b', 0, 1.2, 0, 0.05);
+for (const x of [-1, 1]) for (const z of [-1.5, 1.5]) box(amb, 0.3, 0.8, 0.8, '#222', x, 0.4, z, 0.3);
+const sirenM = new THREE.MeshStandardMaterial({ color: '#ff3030', emissive: '#ff2020', emissiveIntensity: 2 }); const siren = new THREE.Mesh(RB(0.9, 0.3, 0.4, 0.1), sirenM); siren.position.set(0, 2.65, 1.4); amb.add(siren);
+const sirenL = new THREE.PointLight('#ff3030', 0, 30); sirenL.position.set(0, 3.2, 1.4); amb.add(sirenL);
+
+// 病院（昼・明るい）
+const hosp = set('hosp', -100, 0);
+floorWood(hosp, 12, 12, '#dfe3e3', '#d3d8d8'); box(hosp, 12, 5, 0.2, 0, 0, 2.5, -6, 0.02, M('#eef5f1')); box(hosp, 0.2, 5, 12, 0, -6, 2.5, 0, 0.02, M('#eaf2ee'));
+windowLight(hosp, -5.9, 2.8, -1, 3.4, 2.4, 0, '#d8efff', 1.4);
+const bed = grp(hosp, -2.4, 0, -1.6); box(bed, 2, 0.7, 3.6, '#e7e9ec', 0, 0.35, 0, 0.08); box(bed, 2, 0.25, 3.4, '#9cc3e8', 0, 0.82, 0.1, 0.1); box(bed, 1.4, 0.25, 0.6, '#ffffff', 0, 0.95, -1.4, 0.12); box(bed, 2.1, 1.3, 0.15, '#c9ced6', 0, 0.9, -1.85, 0.05);
+const flowers = grp(hosp, 0.3, 0, -3.8); box(flowers, 0.9, 1.0, 0.7, '#c8b8a0', 0, 0.5, 0, 0.05); box(flowers, 0.3, 0.4, 0.3, '#ffffff', 0, 1.2, 0, 0.08); for (let i = 0; i < 5; i++) box(flowers, 0.18, 0.18, 0.18, ['#ff8fb0', '#ffd54a', '#ff6b6b'][i % 3], -0.2 + i * 0.1, 1.5 + (i % 2) * 0.1, (i % 3 - 1) * 0.1, 0.08);
+// 町が見える窓の外（病院の窓から）
+// 回想の台所（あたたかい色）
+const kit = set('kit', -200, 0);
+floorWood(kit, 12, 12, '#c79a63', '#a87a46'); box(kit, 12, 5, 0.2, 0, 0, 2.5, -6, 0.02, M('#f6ead4')); box(kit, 0.2, 5, 12, 0, 6, 2.5, 0, 0.02, M('#f2e4cc'));
+windowLight(kit, 5.9, 2.8, -1.5, 3, 2.2, 0, '#ffe9c4', 1.3);
+box(kit, 5, 1.0, 0.8, '#e9e3d6', -2, 0.5, -5.4, 0.05); box(kit, 5, 0.08, 0.85, '#b8bcc4', -2, 1.04, -5.4, 0.02);
+const ktable = grp(kit, 0, 0, 0); box(ktable, 2.4, 0.15, 1.6, '#a0662f', 0, 1.05, 0, 0.05); for (const [a, b] of [[-1, -0.6], [1, -0.6], [-1, 0.6], [1, 0.6]]) box(ktable, 0.12, 1, 0.12, '#8a5426', a, 0.5, b, 0.03);
+for (const z of [-0.4, 0.4]) { box(ktable, 0.5, 0.25, 0.5, '#ffffff', 0, 1.25, z, 0.15); box(ktable, 0.4, 0.08, 0.4, '#f8f8f2', 0, 1.38, z, 0.1); }
+for (const z of [-1.3, 1.3]) { box(kit, 0.9, 0.9, 0.9, '#9a6a3a', 0, 0.45, z, 0.05); }
+const glowM = new THREE.MeshStandardMaterial({ color: '#ffd97a', emissive: '#ffcf5a', emissiveIntensity: 2.2, transparent: true, opacity: 1 });
+const orbs = [0, 1].map(() => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), glowM); o.visible = false; S.add(o); return o; });
+
+// ---------------------------------------------------------------- 人
+const ME = person(S, { shirt: '#8e9aab', pants: '#33456e', hair: '#2a1d16', shoes: '#f2f2f2' });
+const OJI = person(S, { shirt: '#9a6b45', pants: '#555a60', hair: '#cfcfcf', apron: '#2f4f86', shoes: '#3a3a3a', fopt: { old: true } });
+const OJI_PJ = person(S, { shirt: '#a9c4e6', pants: '#a9c4e6', hair: '#cfcfcf', shoes: '#eeeeee', fopt: { old: true } });
+const YOUNG = person(S, { shirt: '#9a6b45', pants: '#555a60', hair: '#1e1511', apron: '#2f4f86' });
+const WIFE = person(S, { shirt: '#eab0b0', pants: '#7a5a4a', hair: '#4a2e1e', bun: true, fopt: { lash: true } });
+const TOWNS = ['#d64545', '#3b7dd8', '#f0b429', '#3fa66b', '#8e5cc9', '#f08a3a', '#4fb3c7', '#c75b8f'].map((c, i) => person(S, { shirt: c, pants: ['#33456e', '#555', '#6b4a2b'][i % 3], hair: ['#2a1d16', '#6b4a2b', '#cfcfcf', '#1e1511'][i % 4], bun: i % 3 === 1, long: i % 4 === 2, fopt: { lash: i % 3 === 1 } }));
+const ALLP = [ME, OJI, OJI_PJ, YOUNG, WIFE, ...TOWNS];
+
+// ---------------------------------------------------------------- 明かり
+function setLit(n, mywin = false) {
+  n = Math.max(0, Math.min(n, WIN.length));
+  WIN.forEach((w, i) => { const a = i < Math.floor(n) ? 1 : (i === Math.floor(n) ? n - Math.floor(n) : 0); w.material.emissiveIntensity = (LAMPS.includes(w) ? 2.2 : 1.4) * a; });
+  MYWIN.material.emissiveIntensity = mywin ? 2.0 : 0;
+}
+const streetLights = [-40, -10, 20, 50].map(z => { const l = new THREE.PointLight('#ffd9a0', 0, 34, 1.6); l.position.set(200, 5, z); S.add(l); return l; });
+
+// ---------------------------------------------------------------- カメラ
+const V = (a) => new THREE.Vector3(...a);
+const ease = (u) => u * u * (3 - 2 * u);
+// shots: [[開始の割合, [cam], [look], [cam2], [look2], fov]]（割合は場面の長さに対して）
+function camShots(u, shots, off = [0, 0, 0]) {
+  let i = 0; while (i + 1 < shots.length && u >= shots[i + 1][0]) i++;
+  const s = shots[i], u0 = s[0], u1 = i + 1 < shots.length ? shots[i + 1][0] : 1;
+  const e = ease(Math.min(1, (u - u0) / (u1 - u0)));
+  const o = V(off);
+  cam.position.lerpVectors(V(s[1]), V(s[3] || s[1]), e).add(o);
+  const lk = new THREE.Vector3().lerpVectors(V(s[2]), V(s[4] || s[2]), e).add(o);
+  cam.fov = s[5] || 42; cam.updateProjectionMatrix(); cam.lookAt(lk);
+  return { i, e };
+}
+function shake(a, t) { cam.position.x += Math.sin(t * 61) * a; cam.position.y += Math.sin(t * 47 + 1) * a; }
+
+function env(o) {
+  S.background = new THREE.Color(o.sky || '#bfe3ff'); S.fog = o.fog ? new THREE.Fog(o.sky, o.fog[0], o.fog[1]) : null;
+  hemi.color.set(o.hc || '#ffffff'); hemi.groundColor.set(o.hg || '#c9a27a'); hemi.intensity = o.hi ?? 1.1;
+  sun.color.set(o.sc || '#fff1d6'); sun.intensity = o.si ?? 2.4; const t = V(o.at || [0, 0, 0]); sun.target.position.copy(t); sun.position.copy(t).add(V(o.sd || [-6, 9, 5]));
+  R.toneMappingExposure = o.ex ?? 1.2;
+  streetLights.forEach(l => l.intensity = o.street ?? 0);
+}
+function only(...names) { for (const k in SETS) SETS[k].visible = names.includes(k); ALLP.forEach(p => p.P.visible = false); for (const s of Object.values(SPR)) s.visible = false; orbs.forEach(o => o.visible = false); feast.visible = false; amb.visible = false; handBento.visible = false; bag.visible = false; sirenL.intensity = 0; phone.visible = false; }
+
+const handBento = bento(S, 0, 0, 0); handBento.visible = false;
+const bag = grp(S); box(bag, 0.7, 0.55, 0.35, '#f4f4f0', 0, 0, 0, 0.08); bento(bag, -0.05, 0.28, 0, 0.8); bento(bag, -0.05, 0.45, 0, 0.8); bag.visible = false;
+const DUSK = { sky: '#6f7fb8', hc: '#c9d4ff', hg: '#6a5a6a', hi: 1.25, sc: '#ffb27a', si: 0.9, sd: [-20, 14, -10], ex: 1.35, street: 0 };
+const T0 = 200; // 町の x
+
+// ---------------------------------------------------------------- 場面
+// orb(見る点, きょり, 向き(0=+z側から/π=-z側から/π/2=+x側から), 見下ろす角度°) → [カメラ, 見る点]
+const orb = (c, d, yaw, pit = 8) => { const p = pit * Math.PI / 180; return [[c[0] + d * Math.sin(yaw) * Math.cos(p), c[1] + d * Math.sin(p), c[2] + d * Math.cos(yaw) * Math.cos(p)], c]; };
+const sh = (u0, a, b, fov = 42) => [u0, a[0], a[1], b[0], b[1], fov];
+const PI = Math.PI;
+const HEAD_SIT = (x, z) => [x, 1.55, z], HEAD_ST = (x, z, y = 0) => [x, 2.27 + y, z], BODY_SIT = (x, z) => [x, 0.95, z];
+const SKYN = { sky: '#2c3a63', hc: '#fff6e6', hg: '#b58d62', hi: 1.5, sc: '#fff1d6', si: 1.2, sd: [3, 10, 4], at: [5, 0, 0], ex: 1.3 };
+const SC = [];
+SC[0] = (t, D) => {   // ルール：無言で食べると、うしろの明かりがパチン
+  only('town'); const u = t / D; env({ ...DUSK, at: [T0 - 8, 0, -24], street: 26 });
+  setLit(t < 0.3 ? 80 : t < 2.4 ? 79 : 79 - Math.min(6, (t - 2.4) * 3));
+  const me = [T0 - 8.5, 0.3, -24];
+  pose(ME, { at: me, ry: 0.4, arms: 'hold', face: t < 0.5 ? 'normal' : 'surprise' });
+  handBento.visible = true; handBento.position.set(me[0] + 0.33, 1.27, me[2] + 0.75); handBento.rotation.y = 0.4;
+  const { i } = camShots(u, [sh(0, orb(HEAD_ST(me[0], me[2], 0.15), 3.4, 0.75, 6), orb(HEAD_ST(me[0], me[2], 0.0), 2.4, 0.6, 4), 40),
+    sh(0.36, orb([me[0] + 2, 2.4, me[2] - 2], 13, 0.55, 14), orb([me[0] + 2, 3, me[2] - 4], 21, 0.45, 18), 44),
+    sh(0.7, orb([T0 - 10, 6, -36], 12, 0.35, -6), orb([T0 - 10, 6.5, -36], 8, 0.3, -8), 40)]);
+  if (i === 0) showSprite(sprite('パチン'), me[0] - 0.4, 3.0, me[2] - 1.0, t > 0.25 ? 1 : 0, 0.45 + Math.min(1, Math.max(0, t - 0.25) * 6) * 0.2);
+};
+SC[1] = (t, D) => {   // 一人暮らし半年。スマホを見ながら
+  only('apt'); const u = t / D; env(SKYN);
+  pose(ME, { at: [3, 0, 1.6], ry: PI, sit: true, arms: 'phone', face: 'normal', nod: 0.25 });
+  phone.visible = true; phone.position.set(-2.45, 1.2, 1.05); phone.rotation.set(-0.6, PI, 0);
+  camShots(u, [sh(0, orb(BODY_SIT(3, 1.1), 10, PI + 0.55, 38), orb(BODY_SIT(3, 1.1), 6.5, PI + 0.5, 32), 40),
+    sh(0.38, orb([3.1, 0.95, 0.6], 2.6, PI - 0.7, 30), orb([3.1, 0.95, 0.6], 1.8, PI - 0.6, 28), 40),
+    sh(0.7, orb(HEAD_SIT(3, 1.6), 3.0, PI + 0.15, 4), orb(HEAD_SIT(3, 1.6), 2.1, PI + 0.1, 2), 38)]);
+};
+SC[2] = (t, D) => {   // 壁の向こうから「いただきます！×2」→ 向こうでは、おじさんが2人分
+  only('apt'); const u = t / D; env({ ...SKYN, sd: [-1, 12, 5], at: [0, 0, 0] });
+  const s1 = t > 0.1, s2 = t > D * 0.2;
+  const jmp = (s1 && t < 0.4) || (s2 && t < D * 0.2 + 0.3) ? 0.25 : 0;
+  pose(ME, { at: [3, 0, 1.6], ry: PI, sit: true, arms: 'phone', face: 'surprise', jump: jmp });
+  phone.visible = true; phone.position.set(-2.45, 1.2 + jmp, 1.05); phone.rotation.set(-0.6, PI, 0);
+  pose(OJI, { at: [-3, 0, 1.6], ry: PI, sit: true, arms: 'together', face: 'shout' });
+  const { i } = camShots(u, [sh(0, orb(HEAD_SIT(3, 1.5), 4.0, PI - 0.6, 10), orb(HEAD_SIT(3, 1.5), 3.1, PI - 0.55, 8), 42),
+    sh(0.42, orb([0, 1.1, 1.6], 18, 0, 22), orb([0, 1.1, 1.6], 15.5, 0, 20), 46),
+    sh(0.72, orb(HEAD_SIT(-3, 1.6), 3.2, PI - 0.25, 6), orb(HEAD_SIT(-3, 1.6), 2.3, PI - 0.15, 4), 38)]);
+  if (i === 0) { showSprite(sprite('いただきます！！'), 1.2, 3.3, 0.8, s1 ? 1 : 0, 0.55); showSprite(sprite('いただきます！！', '#ffe9a6'), 1.0, 2.6, 1.6, s2 ? 1 : 0, 0.5); shake(s2 && t < D * 0.2 + 0.4 ? 0.05 : 0, t); }
+  if (i === 1) { frontWall.visible = false; DOORS.forEach(d => d.visible = false); ME.P.rotation.y = 0; OJI.P.rotation.y = 0; phone.visible = false; showSprite(sprite('いただきます！！'), -2.4, 3.6, 1.6, 1, 0.5); }
+  if (i === 2) showSprite(sprite('いただきます！！'), -3, 3.0, 0.4, 1, 0.42);
+};
+SC[3] = (t, D) => {   // 外廊下ですれ違う。いつもお弁当を2つ
+  only('apt'); const u = t / D; env({ sky: '#ffb985', hc: '#ffe6cf', hg: '#9a7a6a', hi: 1.35, sc: '#ffb070', si: 2.2, sd: [-8, 5, 12], at: [0, 0, 6], ex: 1.3 });
+  const oz = 6.0, ox = 3.0 - 1.2 * t, mx = -3.0 + 1.2 * t;
+  pose(OJI, { at: [ox, 0, oz], ry: -PI / 2, walk: t * 1.1, arms: 'hold', face: 'smile' });
+  pose(ME, { at: [mx, 0, oz + 0.8], ry: PI / 2, walk: u > 0.7 ? null : t * 1.1, face: u > 0.7 ? 'surprise' : 'normal' });
+  bag.visible = true; bag.position.set(ox - 0.85, 1.0, oz); bag.rotation.y = -PI / 2;
+  const { i } = camShots(u, [sh(0, orb([0, 1.6, 6.3], 9, PI / 2 + 0.06, 8), orb([0, 1.6, 6.3], 7, PI / 2 + 0.05, 6), 46),
+    sh(0.4, orb([ox - 0.85, 1.2, oz], 2.6, -PI / 2 + 0.9, 12), orb([ox - 0.85, 1.2, oz], 1.8, -PI / 2 + 0.8, 10), 38),
+    sh(0.7, orb(HEAD_ST(mx, oz + 0.8), 3.0, PI / 2 + 1.0, 6), orb(HEAD_ST(mx, oz + 0.8), 2.3, PI / 2 + 0.9, 4), 38)]);
+  if (i === 2) { ME.P.rotation.y = PI / 2 + 0.9; showSprite(sprite('2つ？', '#9fe8ff'), mx + 0.3, 3.4, oz + 1.0, 1, 0.32); }
+};
+const BOARD = [T0 - 9.5, 2.4, 6], BYAW = PI / 2 - 0.35;
+SC[4] = (t, D) => {   // 掲示板「12」→ スマホを見ながら歩く人
+  only('town'); const u = t / D; env({ ...DUSK, at: [T0 - 6, 0, 6], street: 18 }); setLit(12); boardText(12);
+  TOWNS.slice(0, 5).forEach((p, k) => pose(p, { at: [T0 - 6 + k * 3, 0.3 * (k === 0), 12 - k * 4 - t * (k % 2 ? 1.2 : -1.0)], ry: k % 2 ? PI : 0, walk: t * 1.2 + k * 0.3, arms: 'phone', face: 'normal', nod: 0.3 }));
+  camShots(u, [sh(0, orb(BOARD, 4.2, BYAW, 4), orb(BOARD, 3.0, BYAW, 2), 40),
+    sh(0.45, orb([T0 - 2, 1.5, 4], 12, 0.25, 12), orb([T0 - 2, 1.5, 4], 16, 0.2, 16), 44)]);
+};
+SC[5] = (t, D) => {   // シャッターばかり。一人で歩く
+  only('town'); const u = t / D; env({ ...DUSK, at: [T0 - 8, 0, 4], street: 12 }); setLit(5); boardText(5);
+  const z = 16 - 1.2 * t, me = [T0 - 9.5, 0.3, z];
+  pose(ME, { at: me, ry: PI, walk: t * 1.2, face: 'sad', nod: 0.2 });
+  camShots(u, [sh(0, orb(HEAD_ST(me[0], z, 0.3), 3.2, PI + 0.4, 5), orb(HEAD_ST(me[0], z, 0.3), 2.5, PI + 0.35, 3), 40),
+    sh(0.5, orb([me[0] - 1, 1.6, z], 7, PI / 2 + 0.9, 10), orb([me[0] - 1, 1.8, z], 10, PI / 2 + 0.7, 12), 44)]);
+};
+SC[6] = (t, D) => {   // 静かな壁 → 外に救急車
+  const u = t / D; const red = (Math.sin(t * 8) > 0 ? 1 : 0.25);
+  if (u < 0.45) {
+    only('apt'); env(SKYN);
+    pose(ME, { at: [3, 0, 1.6], ry: -PI / 2, sit: true, arms: 'down', face: 'normal' });
+    camShots(u / 0.45, [sh(0, orb(HEAD_SIT(2.6, 1.6), 4.2, PI / 2 + 0.55, 10), orb(HEAD_SIT(2.6, 1.6), 3.0, PI / 2 + 0.45, 8), 40)]);
+  } else {
+    only('town'); env({ ...DUSK, at: [T0, 0, 62], street: 14 }); setLit(9); amb.visible = true; sirenL.intensity = 30 * red; sirenM.emissiveIntensity = 3 * red;
+    camShots((u - 0.45) / 0.55, [sh(0, orb([T0, 2.5, 64], 10, 0.5, 8), orb([T0, 2.8, 64], 7.5, 0.45, 10), 44)]);
+  }
+};
+SC[7] = (t, D) => {   // 「1」→ ほぼ真っ暗
+  only('town'); const u = t / D; env({ ...DUSK, hi: 1.05, at: [T0 - 8, 0, 6], street: 6 }); boardText(1);
+  setLit(u < 0.45 ? 1 : 4 - 3 * Math.min(1, (u - 0.45) * 3));
+  camShots(u, [sh(0, orb(BOARD, 4.2, BYAW, 4), orb(BOARD, 2.8, BYAW, 2), 40),
+    sh(0.45, orb([T0, 3, 20], 22, 0, 18), orb([T0, 3, 20], 34, 0, 24), 46)]);
+};
+const OJ_H = [-102.4, 2.55, -2.4];
+SC[8] = (t, D) => {   // 病院へ「ひとつは、母ちゃんの分なんよ」
+  only('hosp'); const u = t / D; env({ sky: '#cfe9ff', hi: 1.3, si: 2.2, sd: [-8, 9, 4], at: [-102, 0, -1], ex: 1.25 });
+  pose(OJI_PJ, { at: [-102.4, 0.7, -2.4], ry: 0.25, chair: true, arms: 'down', face: u > 0.3 ? (Math.floor(t * 5) % 2 ? 'talk' : 'smile') : 'smile' });
+  pose(ME, { at: [-100.0, 0, 0.6 + (u < 0.3 ? (0.3 - u) * 6 : 0)], ry: -2.4, walk: u < 0.3 ? t : null, arms: 'front', face: 'normal' });
+  camShots(u, [sh(0, orb([-101.2, 1.4, -0.8], 11, 0.6, 14), orb([-101.2, 1.4, -0.8], 8.5, 0.55, 12), 44),
+    sh(0.3, orb(OJ_H, 3.0, 0.3, 4), orb(OJ_H, 2.2, 0.25, 2), 38)]);
+};
+SC[9] = (t, D) => {   // 回想：2人で「いただきます」→ 明かりが2つ
+  only('kit'); const u = t / D; env({ sky: '#ffe2b0', hc: '#fff0d8', hg: '#a77c4f', hi: 1.35, sc: '#ffd59a', si: 2.4, sd: [8, 8, 3], at: [-200, 0, 0], ex: 1.25 });
+  pose(YOUNG, { at: [-200, 0.25, -1.3], ry: 0, chair: true, arms: 'together', face: 'closed' });
+  pose(WIFE, { at: [-200, 0.25, 1.3], ry: PI, chair: true, arms: 'together', face: 'closed' });
+  const { i, e } = camShots(u, [sh(0, orb([-200, 1.6, 0], 7.5, PI / 2 + 0.2, 14), orb([-200, 1.7, 0], 5.6, PI / 2 + 0.15, 10), 42),
+    sh(0.4, orb([-200, 2.1, 1.3], 3.0, PI - 0.9, 6), orb([-200, 2.1, 1.3], 2.3, PI - 0.8, 4), 38),
+    sh(0.7, orb([-200, 2.6, 0], 6.5, PI / 2 + 0.3, -4), orb([-200, 3.4, 0], 6.0, PI / 2 + 0.25, -10), 44)]);
+  if (i === 2) orbs.forEach((o, k) => { o.visible = true; o.position.set(-200 + (k ? 0.25 : -0.25), 1.6 + e * 3.0, k ? 0.4 : -0.4); });
+  if (i < 2) showSprite(sprite('いただきます', '#fff3c4'), -200, 3.7, 0, Math.min(1, (u - (i ? 0.4 : 0)) * 6), 0.38);
+};
+SC[10] = (t, D) => {  // 「ひとりぶんじゃ、さみしいけぇな」→ 二人
+  only('hosp'); const u = t / D; env({ sky: '#ffd7a8', hc: '#ffefdc', hi: 1.3, sc: '#ffbf80', si: 2.0, sd: [-10, 6, 2], at: [-102, 0, -1], ex: 1.25 });
+  pose(OJI_PJ, { at: [-102.4, 0.7, -2.4], ry: 0.25, chair: true, arms: 'down', face: u < 0.55 ? (Math.floor(t * 5) % 2 ? 'talk' : 'smile') : 'smile2' });
+  pose(ME, { at: [-100.4, 0, -0.4], ry: -2.0, arms: 'down', face: u > 0.6 ? 'sad' : 'normal' });
+  camShots(u, [sh(0, orb(OJ_H, 2.8, 0.45, 4), orb(OJ_H, 2.1, 0.35, 2), 38),
+    sh(0.33, orb(HEAD_ST(-100.4, -0.4), 3.2, -2.0 + 0.7, 4), orb(HEAD_ST(-100.4, -0.4), 2.4, -2.0 + 0.6, 2), 38),
+    sh(0.62, orb([-101.4, 1.6, -1.5], 5.5, 0.8, 10), orb([-101.4, 1.6, -1.5], 9, 0.7, 16), 42)]);
+};
+SC[11] = (t, D) => {  // 真っ暗な部屋。声が出ない
+  only('apt'); const u = t / D; env({ sky: '#1a2240', hc: '#9fb4ff', hg: '#3a3550', hi: 1.0, sc: '#a8c0ff', si: 0.9, sd: [10, 9, -2], at: [5, 0, 0], ex: 1.25 });
+  pose(ME, { at: [3, 0, 1.6], ry: PI, sit: true, arms: 'down', face: u > 0.45 && Math.floor(t * 1.6) % 2 ? 'talk' : 'normal' });
+  camShots(u, [sh(0, orb(BODY_SIT(3, 1.0), 10, PI + 0.3, 52), orb(BODY_SIT(3, 1.0), 7.5, PI + 0.3, 48), 40),
+    sh(0.45, orb(HEAD_SIT(3, 1.6), 2.8, PI, 3), orb(HEAD_SIT(3, 1.6), 2.0, PI, 2), 38)]);
+};
+SC[12] = (t, D) => {  // 「…いただきます」→ 窓に明かりがひとつ
+  const u = t / D;
+  if (u < 0.45) {
+    only('apt'); env({ sky: '#1a2240', hc: '#9fb4ff', hg: '#3a3550', hi: 1.0, sc: '#a8c0ff', si: 0.9, sd: [10, 9, -2], at: [5, 0, 0], ex: 1.25 });
+    pose(ME, { at: [3, 0, 1.6], ry: PI, sit: true, arms: 'together', face: 'closed' });
+    camShots(u / 0.45, [sh(0, orb(HEAD_SIT(3, 1.4), 2.8, PI + 0.2, 6), orb(HEAD_SIT(3, 1.4), 2.2, PI + 0.15, 4), 38)]);
+  } else {
+    only('town'); env({ ...DUSK, hi: 1.05, at: [T0, 0, 66], street: 4 }); const k = (u - 0.45) / 0.55; setLit(1, k > 0.25);
+    const W0 = [T0 + 0.2, 6.2, 70.95];
+    camShots(k, [sh(0, orb(W0, 16, PI, 4), orb(W0, 11, PI, 3), 40)]);
+    if (k > 0.25) orbs.forEach((o, j) => { o.visible = true; const a = (k - 0.25) * 4 + j * 3; o.position.set(W0[0] + Math.cos(a) * 0.9, W0[1] + (k - 0.25) * 2 + j * 0.3, 70.5); });
+  }
+};
+function feastPeople(t, arms) {
+  feast.visible = true; LANT.forEach(l => l.material.emissiveIntensity = 1.6);
+  TOWNS.forEach((p, k) => pose(p, { at: [T0 - 4.2 + k * 1.05, 0.2, 28.9], ry: 0, chair: true, arms, face: arms === 'together' ? 'closed' : 'smile' }));
+  pose(ME, { at: [T0 + 4.3, 0.2, 28.9], ry: 0, chair: true, arms, face: arms === 'together' ? 'closed' : 'smile' });
+  pose(OJI, { at: [T0 + 5.6, 0, 29.8], ry: -PI / 2 + 0.6, arms: arms === 'together' ? 'together' : 'up', face: arms === 'together' ? 'closed' : 'shout' });
+}
+SC[13] = (t, D) => {  // 退院の日。長いテーブル「せーの！」
+  only('town'); const u = t / D; env({ ...DUSK, sky: '#8a7fc0', hi: 1.5, at: [T0, 0, 30], street: 30, ex: 1.35 }); setLit(2, true);
+  feastPeople(t, 'down');
+  const { i } = camShots(u, [sh(0, orb([T0 + 0.5, 1.4, 29.6], 14, 0.15, 20), orb([T0 + 0.5, 1.4, 29.6], 10, 0.1, 14), 46),
+    sh(0.6, orb(HEAD_ST(T0 + 5.6, 29.8), 3.4, -PI / 2 + 0.75, 6), orb(HEAD_ST(T0 + 5.6, 29.8), 2.6, -PI / 2 + 0.7, 4), 40)]);
+  if (i === 1) showSprite(sprite('せーの！', '#9fe8ff'), T0 + 5.4, 3.7, 30.4, 1, 0.38);
+};
+SC[14] = (t, D) => {  // 「いただきます！」→ 町じゅうの明かりがつく
+  only('town'); const u = t / D; const k = Math.min(1, u / 0.45);
+  env({ ...DUSK, sky: '#8a7fc0', hi: 1.5 + 0.2 * k, at: [T0, 0, 30], street: 30 + 40 * k, ex: 1.35 + 0.1 * k }); setLit(2 + 600 * ease(k), true);
+  feastPeople(t, 'together'); boardText('999+');
+  const { i } = camShots(u, [sh(0, orb([T0 + 0.5, 1.5, 29.6], 7.5, 0.0, 8), orb([T0 + 0.5, 1.7, 29.6], 9.5, 0.0, 10), 44),
+    sh(0.4, orb([T0, 2, 26], 14, 0.0, 16), orb([T0, 2, 20], 42, 0.0, 26), 48)]);
+  if (i === 0) showSprite(sprite('いただきます！！'), T0 + 0.5, 3.7, 30.5, 1, 0.6 + 0.04 * Math.sin(t * 10));
+};
+SC[15] = (t, D) => {  // 壁ごしに2つの声 → こっちを見る
+  only('apt'); const u = t / D; env({ sky: '#ffcf9a', hc: '#fff6e6', hg: '#b58d62', hi: 1.55, sc: '#ffd8a0', si: 2.2, sd: [-2, 12, 6], at: [0, 0, 0], ex: 1.3 });
+  pose(ME, { at: [3, 0, 1.6], ry: PI, sit: true, arms: 'together', face: u < 0.55 ? 'closed' : 'smile' });
+  pose(OJI, { at: [-3, 0, 1.6], ry: PI, sit: true, arms: 'together', face: 'closed' });
+  const { i } = camShots(u, [sh(0, orb([0, 1.1, 1.6], 18, 0, 22), orb([0, 1.1, 1.6], 15.5, 0, 20), 46),
+    sh(0.55, orb(HEAD_SIT(3, 1.6), 3.2, PI, 5), orb(HEAD_SIT(3, 1.6), 2.2, PI, 3), 38)]);
+  if (i === 0) { frontWall.visible = false; DOORS.forEach(d => d.visible = false); ME.P.rotation.y = 0; OJI.P.rotation.y = 0; showSprite(sprite('いただきます！'), -2.6, 3.7, 1.6, 1, 0.48); showSprite(sprite('いただきます！', '#ffe9a6'), 2.6, 3.7, 1.6, u > 0.15 ? 1 : 0, 0.48); }
+};
+
+let lastK = -1;
+window.renderAt = (k, t, D) => {
+  frontWall.visible = true; DOORS.forEach(d => d.visible = true); boardText(12);
+  SC[k](t, D);
+  R.render(S, cam);
+  return R.domElement.toDataURL('image/jpeg', 0.92);
+};
+window.dbg = { ME, OJI, cam, S, SETS }; window.ready = true;
+</script></body></html>
