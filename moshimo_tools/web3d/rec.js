@@ -1,12 +1,12 @@
 // 使い方: node rec.js stills "k:t,k:t" out.jpg  /  node rec.js clip k dur outdir
 const { chromium } = require('playwright'); const fs = require('fs'); const { execFileSync } = require('child_process');
-const D = [6.0,7.3,7.0,6.8,5.8,5.0,6.2,4.9,5.2,6.7,8.1,6.4,4.5,5.2,4.7,5.7];
+const D = process.env.DUR ? process.env.DUR.split(',').map(Number) : [6.0,7.3,7.0,6.8,5.8,5.0,6.2,4.9,5.2,6.7,8.1,6.4,4.5,5.2,4.7,5.7];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const w = process.argv[2] === 'stills' ? 360 : 720;
   const p = await b.newPage({ viewport: { width: w, height: w * 16 / 9 } });
   p.on('pageerror', e => console.log('E', e.message)); p.on('console', m => { if (!/GL Driver|GPU stall/.test(m.text())) console.log('C', m.text()); });
-  await p.goto(`http://localhost:8124/itadaki.html?w=${w}`); await p.waitForFunction('window.ready', { timeout: 60000 });
+  await p.goto(`http://localhost:8124/${process.env.PAGE || 'itadaki.html'}?w=${w}`); await p.waitForFunction('window.ready', { timeout: 60000 });
   await p.evaluate(() => document.fonts.ready);
   if (process.argv[2] === 'stills') {
     const items = process.argv[3].split(','); fs.mkdirSync('st', { recursive: true }); const files = [];
