@@ -7,6 +7,7 @@
 - YouTube Studio・TikTok Studio・Instagram インサイト・note ダッシュボードを開き、直近2本の数字をスクショ。
 - 数字は PROGRESS_STATUS.md に1行で追記。前回との差と経過時間も書く。
 - 新しいコメントを全部読んで、全部に短く返信する（11/26 ゆうき「コメント大事」）。YouTube Studio のコメント欄・TikTok Studio のコメント・Business Suite のやることリスト。リクエストは「題材候補」に、間違いの指摘は最優先で対応（訂正の返信・概要欄に1行）。
+  - **12/9追記：コメントは6か所すべて見る**。①note（`/api/v2/creators/ai_1h_yuki/contents?kind=note` で記事一覧→ commentCount>0 の記事を `/api/v3/notes/<key>/note_comments` で見て is_creator_replied=false に返信。返信は POST 同URL `{comment:{type:'root',children:[{type:'element',tag_name:'p',children:[{type:'text',value:本文}]}]},acknowledgement:false,parent_key:<コメントkey>}`、スキは POST `.../note_comments/<key>/likes`）②YouTube Studio（**「返信状況：未返信」フィルタは外す**。ハートを付けただけで未返信扱いから外れて見落とす。内蔵ブラウザが隠れていると一覧が出ないので Edge で開く）③TikTok Studio コメント ④Business Suite 受信箱の Facebookコメント・Instagramコメント ⑤X 通知の @ツイート ⑥Threads アクティビティ。古いものも「返信が遅くなってすみません」で返す。
 
 ## 2．公開したものを「静止画」で確認する
 - 公開済みの動画は、YouTube/TikTok/Instagram の実際の画面でスクショ（1コマ目・字幕の位置・UIとかぶっていないか・サムネ）。
