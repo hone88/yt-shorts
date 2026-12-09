@@ -84,3 +84,4 @@
 | 39日目（午後） | 12/7 14時 | 「いただきます」を three.js（ブラウザの3D）で作り直し（ゆうきOK）。明るさ126（参考128・初版70）、切り替え10秒に約4.8回、場所8か所、字幕は1語（render.py caption_mode: words）。finals/itadaki_final.mp4 を差しかえ。12/11 20:00予約予定 | — |
 | 39日目（夕方） | 12/7 16時 | いただきます：YouTube 12/11 20:00 予約済み（iV9auQ2xSgQ）。**TikTok・IG/FB は未予約**（PCが止まった。動画は C:\Users\CR25026\Videos\moshimo\itadaki_1211_9mb.mp4 に置いてある）→ 12/8〜12/10 のチェックで予約。許可はサイトごとに「ずっと許可」で取ってある | — |
 | 40日目 | 12/8 12:47 | ①数字×（PCがつながらずブラウザ不可）②トレンド×③参考動画×④静止画○。翌日チェック予約済み（12/9 12:47）。**34本目「地球に土星みたいな輪っかがあったら？」を three.js で作成**（46秒・13場面・1語字幕・Live Science の解説で事実確認）finals/ring_final.mp4・ring_9mb.mp4、投稿文 handoff/POST_20261209_memo.txt。note 39日目（VOICEUP回の答え合わせ）と X・Threads は PC がつながってから | — |
+| 41日目 | 12/9 11時 | **予約をまとめて完了**：輪っか（12/9 20:00）YouTube 5T3kkk0SNEQ・TikTok・FB/IG。いただきます（12/11 20:00）TikTok・FB/IG（YouTubeは予約済み）。note 39日目公開 https://note.com/ai_1h_yuki/n/n3f0240933473（VOICEUP回：YT 1,006・見続けた31.3%、TikTok 331/いいね10＝過去一の割合）。X・Threads告知済み | — |
