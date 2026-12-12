@@ -23,3 +23,11 @@ AIのファクトチェックで直した点:
 - シーン10: メニューと価格 → オートクチュール¥1,100、いちご¥700で人気No.1（2026年12月メニューで確認）。営業時間は情報源で食い違うため台本に入れない
 投稿前に、言い過ぎや事実の間違いがないか一度見てください。
 場面の開始秒: 0.0,3.47,9.21,13.91,18.94,24.24,29.03,33.78,40.6,49.74,57.21
+
+【2026-12-12 制作・予約結果】
+- 映像: three.js（moshimo_tools/web3d/crepe.html）11場面クリップ → GitHub Actions moshimo-20261212-1221 でVOICEVOX・字幕組み立て → crepe_sound.py＋mix.py（gap12）で finals/crepe_final.mp4（67.5秒、TikTok用 crepe_9mb.mp4 8.7MB）。
+- チェック: check_motion 逆戻り0・カクつき0、scene>0.25 切り替え34回、明るさ平均163、コンタクトシート目視済み。
+- YouTube: 2026-12-13 20:00予約済み https://youtube.com/shorts/jUZM8UQRNMc （子ども向けでない・AI表示はい）
+- Instagram: Business Suiteはログイン切れだったため、連携済み @moshimono_tsuzuki へコネクタで2026-12-13 20:00予約済み（media_fbid 18044749541842684）。AI表示フラグはコネクタに無く未設定。
+- TikTok: 未予約。ブラウザが検証ずかん（kensho_zukan）でログイン中のため投稿せず。@moshimono_tsuzuki への切り替え（本人のログイン）後に crepe_9mb.mp4 を予約すること。キャプション: クレープが100倍だったら、直径25メートル！？100倍と通常サイズ、どっちを食べてみたい？コメントで教えてね！ ※思考実験です #クレープ #広島グルメ #思考実験 #もしもの続き
+- Facebook: 未予約。Business Suiteログイン切れ＋facebook-cliはProfessional consent必須で停止。本人のログイン/同意後に同じキャプションで予約すること。
