@@ -1,0 +1,26 @@
+【タイトル】
+もしも、クリスマスツリーが100倍の大きさだったら？ #Shorts
+
+【概要欄】
+もしもクリスマスツリーが100倍の大きさだったら、高さ180メートル。東京タワーの半分を超えます。
+100倍と通常サイズ、どっちを見てみたい？コメントで教えてね！
+
+※思考実験です。大きさの比較は目安です。
+▶ ほかの「もしも」はこちら @moshimono_tsuzuki
+
+#もしも #思考実験 #クリスマス #クリスマスツリー #もしもの続き
+
+VOICEVOX:青山龍星
+
+【キャプション TikTok/IG/FB】
+クリスマスツリーが100倍だったら、高さ180メートル！？100倍と通常サイズ、どっちを見てみたい？コメントで教えてね！ ※思考実験です #クリスマス #クリスマスツリー #思考実験 #もしもの続き
+
+【2026-12-15 制作・予約結果】
+- 映像: three.js（moshimo_tools/web3d/xmas.html）7場面クリップ → GitHub Actions moshimo-20261215-1417 でVOICEVOX・字幕組み立て（36.3秒）→ xmas_sound.py＋mix.py（gap12）で finals/xmas_final.mp4（38.9秒、TikTok用 xmas_9mb.mp4 4.6MB）。0秒に巨大ツリー＋雪・プレゼントの季節の絵、見出しと字幕の重複なし。
+- チェック: check_motion 逆戻り0、カクつき疑い25（雪・ズーム部）、コマシート目視済み・明るい・字幕中央下。
+- Instagram: @moshimono_tsuzuki へコネクタで2026-12-15 20:00予約済み（media_fbid 18112447961346081）。AI表示フラグはコネクタに無く未設定。
+- YouTube: 未予約（Studio権限アカウント未ログイン、ブラウザ操作が必要）。
+- TikTok: 未予約（@kensho_zukanログイン中のため投稿せず。@moshimono_tsuzuki切替後に xmas_9mb.mp4 を予約）。
+- Facebook: 未予約（Business Suiteログイン切れ＋Professional consent必須）。
+- note41日目: 原稿 handoff/note/day41.md・day41_body.json 完成、未公開（noteログイン／ブラウザ操作が必要）。
+場面の開始秒: 0.0,3.83,9.66,14.29,19.03,23.86,28.68
