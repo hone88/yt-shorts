@@ -339,4 +339,49 @@ TEAM_B = dict(name="team_b", label="チームメンバーB", parts=simple_person
     ["YYYY"] * 10 + ["SSSS"] * 2, ["JJJJ"] * 11 + ["KKKK"]))
 
 
-CAST = [KANATA, KANATA_SUIT, MIO, INTERVIEWER, MORISHITA, HOST, HARUTO, HR, LOCAL, KID, JUDGE, TEAM_A, TEAM_B]
+# ====================================================================
+# ユウ（VOICEUPの説明リールの主人公。VOICEUPを作っている大学生。実在の人物の似顔ではない）
+# 目印：緑のパーカー（VOICEUPの緑）・白いひも・黒髪・ジーンズ
+# ====================================================================
+YU_PAL = {"H": hexc("#1c1a1c"), "S": hexc("#efc39c"), "W": hexc("#ffffff"), "E": hexc("#1a1616"), "M": hexc("#a04a42"),
+          "G": hexc("#2f6b3e"), "g": hexc("#24573a"), "w": hexc("#f4f4f4"), "J": hexc("#3a4f78"), "K": hexc("#f2f2f2")}
+YU_FACE = ["HHHHHHHH", "HHHHHHHH", "HHSHHSHH", "SSSSSSSS", "SWESSEWS", "SSSSSSSS", "SSSMMSSS", "SSSSSSSS"]
+YU_EXPR = {"normal": {}, "smile": {6: "SMSSSSMS", 7: "SSMMMMSS"}, "worry": {4: "SEWSSWES", 6: "SSSSSSSS", 7: "SSSMMSSS"},
+           "open": {4: "SWWSSWWS", 5: "SWESSEWS"}}
+YU = dict(name="yu", label="ユウ", parts=simple_person(
+    YU_PAL, YU_FACE, YU_EXPR, ["HHHHHHHH", "HHHHHHHH", "HHHHHHSS", "HHHHSSSS", "HHHHSSSE", "HHHSSSSS", "HHSSSSSS", "HHSSSSSS"],
+    ["GGwGGwGG", "GGwGGwGG", "GGGGGGGG"] + ["GGGGGGGG"] * 5 + ["GggggggG", "GggggggG"] + ["gggggggg"] * 2, ["GGGGGGGG"] * 10 + ["gggggggg"] * 2,
+    ["GGGG"] * 10 + ["SSSS"] * 2, ["JJJJ"] * 11 + ["KKKK"]))
+
+# ====================================================================
+# ボイ（VOICEUPのマイクのマスコット。浮いて話す。話すときは目が出る）
+# 目印：白い頭（マイクの網）・緑の帯・緑の持ち手
+# ====================================================================
+BO_PAL = {"w": hexc("#dfe6df"), "d": hexc("#7f8a80"), "E": hexc("#1a1c1a"), "G": hexc("#2f6b3e"), "g": hexc("#24573a"), "M": hexc("#c05a50")}
+BO_FACE = ["wdwdwd", "dwdwdw", "wEwwEw", "dwdwdw", "wdMMdw", "dwdwdw"]
+
+
+def boi_boxes(center, t=0.0, scale=1.0, yaw=0.0, talk=False, tag="boi"):
+    from g3d import Box, rz
+    import math
+    p = BO_PAL
+    cx, cy, cz = center
+    cz += 0.07 * math.sin(t * 3.2)
+    s = scale
+    face = [r if (talk and int(t * 8) % 2) or i != 4 else "wdwdwd" for i, r in enumerate(BO_FACE)]
+
+    def part(off, size, tex=None, color=p["w"], glow=False):
+        def xf(q, off=off, size=size):
+            lp = (off[0] + q[0] * size[0], off[1] + q[1] * size[1], off[2] + q[2] * size[2])
+            r = rz(lp, yaw)
+            return (cx + r[0] * s, cy + r[1] * s, cz + r[2] * s)
+        return Box(xf, color, tex, tag, glow)
+    return [
+        part((-0.28, -0.28, -0.05), (0.56, 0.56, 0.56), {"front": (face, p), "all": (["wdwdwd", "dwdwdw"] * 3, p)}),   # 頭（網）
+        part((-0.3, -0.3, -0.13), (0.6, 0.6, 0.1), color=p["G"]),                    # 緑の帯
+        part((-0.09, -0.09, -0.6), (0.18, 0.18, 0.48), color=p["g"]),                # 持ち手
+        part((-0.13, -0.13, -0.66), (0.26, 0.26, 0.07), color=p["G"]),               # 下の飾り
+    ]
+
+
+CAST = [KANATA, KANATA_SUIT, MIO, INTERVIEWER, MORISHITA, HOST, HARUTO, HR, LOCAL, KID, JUDGE, TEAM_A, TEAM_B, YU]
