@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#1c2340;
+  background:linear-gradient(180deg,#e9ecf4 0%,#f1f3f8 45%,#fbfbfd 100%)}
+#stage{position:absolute;inset:0}
+.a{position:absolute;opacity:0}
+.scene{position:absolute;inset:0;opacity:0}
+.c{left:0;right:0;text-align:center}
+#brand{top:262px}
+#brand b{display:block;font-weight:900;font-size:56px;letter-spacing:.14em;line-height:1}
+#brand b i{font-style:normal;color:#2f8a4a}
+#brand span{display:block;font-weight:700;font-size:28px;letter-spacing:.3em;margin-top:12px;color:#3a4260}
+.h{font-weight:900;line-height:1.22;letter-spacing:.02em}
+.h1{font-size:74px;top:400px}
+.big{font-size:96px;line-height:1.25}
+.r{color:#e0383e}
+.g{color:#2f8a4a}
+.chips{left:0;right:0;display:flex;justify-content:center;gap:18px}
+.chip{position:relative;border:4px solid #1c2340;border-radius:22px;background:#fff;padding:10px 22px;
+  font-weight:900;font-size:30px;line-height:1.25;text-align:center;color:#1c2340}
+.chip small{display:block;font-size:22px;font-weight:700;color:#5a6284}
+.chip.on{background:#e0383e;border-color:#e0383e;color:#fff}
+.chip.on small{color:#ffe1e2}
+.chip.dim{border-color:#b9bfd2;color:#9aa1b8;background:#f4f5f9}
+.chip.dim small{color:#a8aec2}
+.chip.navy{background:#1c2340;color:#fff}
+.chip.redline{border-color:#e0383e;color:#e0383e}
+.rows{position:absolute;left:96px;right:96px}
+.row{position:absolute;left:0;display:flex;align-items:center;gap:20px;background:#fff;border-radius:20px;
+  padding:16px 30px 16px 20px;font-weight:900;font-size:40px;box-shadow:0 6px 18px rgba(28,35,64,.08);white-space:nowrap}
+.ck{flex:none;width:52px;height:52px;border-radius:50%;background:#e0383e;color:#fff;display:grid;place-items:center;font-size:32px;font-weight:900}
+.ck.x{background:#9aa1b8}
+.ck.n{background:#1c2340;font-size:30px}
+.row.red{color:#e0383e;border:4px solid #e0383e}
+.row.grey{color:#6b7290}
+.lab{position:absolute;left:0;font-weight:900;font-size:34px;padding:6px 20px;border-radius:14px;color:#fff}
+/* phone */
+#phone{left:240px;width:600px;height:1300px;border-radius:96px;background:#1d2547;padding:26px;top:1920px;
+  box-shadow:0 30px 60px rgba(28,35,64,.18);opacity:1}
+#screen{position:relative;width:100%;height:100%;border-radius:72px;background:#fff;overflow:hidden}
+.stat{position:absolute;top:0;left:0;right:0;height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 52px;font-weight:900;font-size:26px;z-index:5;background:#fff}
+.notch{position:absolute;top:18px;left:50%;margin-left:-75px;width:150px;height:44px;border-radius:22px;background:#111;z-index:6}
+.scr{position:absolute;top:84px;left:0;right:0;bottom:0;opacity:0;background:#fff}
+.apphd{text-align:center;font-weight:900;font-size:40px;letter-spacing:-.01em;padding:10px 0 8px}
+.apphd i{font-style:normal;color:#2f6b3e}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid #e6e6e6;font-weight:700;font-size:24px;text-align:center;color:#8a8a8a}
+.tabs div{padding:10px 0}
+.tabs .s{color:#101010;border-bottom:3px solid #101010;margin-bottom:-2px}
+.post{display:flex;gap:16px;padding:22px 28px;border-bottom:2px solid #eee}
+.av{flex:none;width:52px;height:52px;border-radius:50%;background:#d9d9d9}
+.post b{display:block;font-size:22px;color:#8a8a8a;font-weight:700}
+.post p{font-size:27px;font-weight:700;line-height:1.4;color:#101010;margin:4px 0 10px}
+.emp{display:inline-flex;align-items:center;gap:8px;font-size:22px;font-weight:900;color:#2f6b3e;background:#e1efe3;border-radius:18px;padding:4px 16px}
+.note{font-size:20px;color:#9a9a9a;text-align:center;padding:14px 0;font-weight:700}
+.odai{margin:22px;background:#e1efe3;border-radius:30px;padding:30px 30px 34px}
+.odai small{font-size:22px;font-weight:900;color:#2f6b3e}
+.odai h3{font-size:40px;line-height:1.35;font-weight:900;margin:10px 0 12px;color:#101010}
+.odai p{font-size:21px;color:#5e5e5e;font-weight:700}
+.mic{margin:26px auto 0;width:150px;height:150px;border-radius:50%;background:#2f6b3e;display:grid;place-items:center;box-shadow:0 10px 24px rgba(47,107,62,.35)}
+.mic svg{width:66px;height:66px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.micl{text-align:center;font-weight:900;font-size:26px;color:#2f6b3e;margin-top:14px}
+.txt{text-align:center;font-weight:700;font-size:22px;color:#5e5e5e;margin-top:8px;text-decoration:underline}
+.qr{margin:26px auto 0;width:230px;padding:20px;border-radius:24px;border:3px solid #e6e6e6;text-align:center;font-weight:900;font-size:22px}
+.rep{padding:24px 30px}
+.rep h3{font-size:36px;font-weight:900}
+.rep .tot{font-size:24px;color:#5e5e5e;font-weight:700;margin:6px 0 20px}
+.rep .tot b{font-size:44px;color:#2f6b3e;font-weight:900}
+.bar{margin:16px 0}
+.bar div{display:flex;justify-content:space-between;font-weight:900;font-size:25px}
+.bar span{display:block;height:24px;border-radius:12px;background:#2f6b3e;margin-top:6px}
+.bar.o span{background:#9ccaa7}
+.top1{margin-top:24px;background:#fbf1dc;border-radius:22px;padding:18px 22px;font-size:24px;font-weight:900;color:#8a5a00;line-height:1.45}
+/* price */
+.pcard{left:90px;right:90px;background:#fff;border-radius:36px;padding:40px 46px;box-shadow:0 14px 40px rgba(28,35,64,.10)}
+.prow{display:flex;justify-content:space-between;align-items:baseline;font-weight:900}
+.prow .k{font-size:40px}
+.prow .v{font-size:54px}
+.prow .v small{font-size:28px}
+.plus{text-align:center;font-weight:900;font-size:56px;color:#e0383e;margin:8px 0}
+.prow.red{border:5px solid #e0383e;border-radius:26px;padding:18px 26px;color:#e0383e}
+.prow.red .v{font-size:72px}
+.prow.grey{color:#8d93aa;padding:0 30px}
+.flow{left:0;right:0;display:flex;justify-content:center;align-items:center;gap:22px;font-weight:900}
+.pill{border-radius:40px;padding:16px 34px;font-size:40px;font-weight:900;background:#fff;border:4px solid #1c2340}
+.pill.red{background:#e0383e;border-color:#e0383e;color:#fff}
+.arrow{font-size:52px;color:#e0383e}
+/* stairs */
+.st{position:absolute;width:700px;height:124px;border-radius:26px;display:flex;align-items:center;gap:22px;padding:0 34px;color:#fff;font-weight:900;font-size:46px}
+.st em{font-style:normal;font-size:62px}
+.st .tag{margin-left:auto;font-size:30px;background:rgba(255,255,255,.22);padding:4px 18px;border-radius:16px}
+.logo{font-weight:900;font-size:150px;letter-spacing:-.01em;line-height:1}
+.logo i{font-style:normal;color:#2f8a4a}
+.stamp{left:0;right:0;text-align:center}
+.stamp span{display:inline-block;background:#e0383e;color:#fff;font-weight:900;font-size:46px;padding:16px 40px;border-radius:24px;transform:rotate(-3deg)}
+</style></head>
+<body><div id="stage">
+
+<!-- ブランド（3場面目から） -->
+<div id="brand" class="a c" data-in="S('past')" data-out="S('end')"><b>VOICE<i>UP</i></b><span>これまでとこれから</span></div>
+
+<!-- 1 つかみ -->
+<div class="scene" data-sc="hook">
+  <div class="a c h big" style="top:470px" data-in="0">2か月で、</div>
+  <div class="a c h big" style="top:590px" data-in="0.1">自分以外の声は、</div>
+  <div class="a c h big r" style="top:720px;font-size:150px" data-in="T('01')+D('01')*0.72" data-pop="1">4件。</div>
+  <div class="a chips" style="top:1010px" data-in="0.2"><div class="chip navy">VOICEUP</div><div class="chip">2か月やってみた</div></div>
+</div>
+
+<!-- 2 迷い -->
+<div class="scene" data-sc="doubt">
+  <div class="a c h big" style="top:520px" data-in="T('02')">このまま続けて、</div>
+  <div class="a c h big r" style="top:650px" data-in="T('02')+D('02')*0.55" data-pop="1">意味ある？</div>
+  <div class="a chips" style="top:1010px" data-in="S('doubt')"><div class="chip navy">VOICEUP</div><div class="chip">2か月やってみた</div></div>
+</div>
+
+<!-- 3 これまで -->
+<div class="scene" data-sc="past">
+  <div class="a c h h1" data-in="T('03')-0.1">ここまで、<br><span class="r">やってきたこと</span></div>
+  <div class="a chips" style="top:604px" data-in="T('03')+0.2">
+    <div class="chip" data-hl="T('03')+0.3"><small>11月</small>アプリを公開</div>
+    <div class="chip" data-hl="T('03')+D('03')*0.55"><small>12月</small>PR動画・紹介</div>
+    <div class="chip" data-hl="T('04')"><small>12月</small>4つのAIに相談</div>
+  </div>
+</div>
+
+<!-- 4 AIの答え -->
+<div class="scene" data-sc="ai">
+  <div class="a c h h1" data-in="T('05')-0.1">マッチングは、まだ早い。<br>まずは、<span class="r">お店に絞る</span></div>
+  <div class="a chips" style="top:604px" data-in="T('05')+0.3">
+    <div class="chip dim"><small>人と人をつなぐ</small>あとで</div>
+    <div class="chip" data-hl="T('05')+D('05')*0.6"><small>お店の声を集める</small>今やる</div>
+  </div>
+</div>
+
+<!-- 5 1月：お店 -->
+<div class="scene" data-sc="shop">
+  <div class="a c h h1" data-in="T('06')-0.1">1月、地元のお店に<br><span class="r">QRを1枚</span>置く</div>
+  <div class="a chips" style="top:604px" data-in="T('07')-0.1">
+    <div class="chip" data-hl="T('07')+0.1">お題は1つ</div>
+    <div class="chip" data-hl="T('07')+D('07')*0.35">文字でもOK</div>
+    <div class="chip" data-hl="T('07')+D('07')*0.7">目標20件</div>
+  </div>
+</div>
+
+<!-- 6 確かめる3つ -->
+<div class="scene" data-sc="check">
+  <div class="a c h h1" data-in="T('08')-0.1">確かめるのは<br><span class="r">3つだけ</span></div>
+  <div class="rows" style="top:590px">
+    <div class="a row" style="top:0" data-in="T('08')+D('08')*0.3"><span class="ck n">1</span>お客さんは、声を出す？</div>
+    <div class="a row" style="top:112px" data-in="T('08')+D('08')*0.66"><span class="ck n">2</span>お店は、その声を欲しがる？</div>
+    <div class="a row red" style="top:224px" data-in="T('09')" data-pop="1"><span class="ck">3</span>お店は、お金を払う？</div>
+  </div>
+</div>
+
+<!-- 7 何に払う？ -->
+<div class="scene" data-sc="price">
+  <div class="a c h h1" data-in="T('10')-0.1">払うのは、<br><span class="r">毎月の声のレポート</span></div>
+  <div class="a pcard" style="top:640px" data-in="T('10')+D('10')*0.4">
+    <div class="prow grey"><span class="k">Web管理費</span><span class="v">5,000<small>円/月</small></span></div>
+    <div class="plus">＋</div>
+    <div class="a prow red" style="position:relative" data-in="T('10')+D('10')*0.72" data-pop="1"><span class="k">声のレポート</span><span class="v">2,000<small>円/月</small></span></div>
+  </div>
+  <div class="a flow" style="top:1150px" data-in="T('11')"><span class="pill">1月は<span class="r">0円</span>で試す</span></div>
+  <div class="a flow" style="top:1270px" data-in="T('11')+D('11')*0.45"><span class="arrow">↓</span></div>
+  <div class="a flow" style="top:1350px" data-in="T('11')+D('11')*0.55" data-pop="1"><span class="pill red">2月から、続ける？</span></div>
+</div>
+
+<!-- 8 含めちゃだめ？ -->
+<div class="scene" data-sc="why">
+  <div class="a c h h1" data-in="T('12')-0.1">管理費に、<br><span class="r">含めちゃだめ？</span></div>
+  <div class="rows" style="top:610px">
+    <div class="a row grey" style="top:0" data-in="T('13')+0.1"><span class="ck x">✕</span>含めると、声の価値が分からない</div>
+    <div class="a row" style="top:124px" data-in="T('13')+D('13')*0.62"><span class="ck">✓</span>払えば、声だけで価値がある証拠</div>
+  </div>
+  <div class="a stamp" style="top:900px" data-in="T('13')+D('13')*0.7" data-pop="1"><span>だから、別料金にする</span></div>
+</div>
+
+<!-- 9 分かること・分からないこと -->
+<div class="scene" data-sc="gain">
+  <div class="a c h h1" data-in="T('14')-0.1"><span class="r">分かること</span>・<br>分からないこと</div>
+  <div class="rows" style="top:590px">
+    <div class="a lab" style="top:0;background:#e0383e" data-in="T('14')">分かる</div>
+    <div class="a row" style="top:70px" data-in="T('14')+D('14')*0.35"><span class="ck">✓</span>本当の声の数</div>
+    <div class="a row" style="top:176px" data-in="T('14')+D('14')*0.7"><span class="ck">✓</span>声にお金を払うか</div>
+    <div class="a lab" style="top:320px;background:#9aa1b8" data-in="T('15')">分からない</div>
+    <div class="a row grey" style="top:390px" data-in="T('15')+D('15')*0.4"><span class="ck x">✕</span>1店舗だけ＝たまたまかも</div>
+    <div class="a row grey" style="top:496px" data-in="T('15')+D('15')*0.75"><span class="ck x">✕</span>付き合いで払ってくれたかも</div>
+  </div>
+  <div class="a c h" style="top:1270px;font-size:52px" data-in="T('15')+D('15')+0.15" data-pop="1">どっちでも、<span class="r">次にやることが分かる</span></div>
+</div>
+
+<!-- 10 その先 -->
+<div class="scene" data-sc="next">
+  <div class="a c h h1" data-in="T('16')-0.1"><span class="r">2月末に</span>、<br>続けるかを決める</div>
+  <div class="a st" style="left:100px;top:1210px;background:#e0383e" data-in="T('17')-0.2"><em>1</em>お店の声<span class="tag">今</span></div>
+  <div class="a st" style="left:150px;top:1060px;background:#1c2340" data-in="T('17')+D('17')*0.22"><em>2</em>地域・大学へ</div>
+  <div class="a st" style="left:200px;top:910px;background:#1c2340" data-in="T('17')+D('17')*0.42"><em>3</em>ニーズを作り手へ</div>
+  <div class="a st" style="left:250px;top:760px;background:#2f8a4a" data-in="T('17')+D('17')*0.62" data-pop="1"><em>4</em>誰でも叶う場所<span class="tag">ゴール</span></div>
+  <div class="a chips" style="top:610px" data-in="T('16')+0.4"><div class="chip redline">1月：お店で1か月</div><div class="chip redline">2月末：判断</div></div>
+</div>
+
+<!-- 11 終わり -->
+<div class="scene" data-sc="end">
+  <div class="a c h big" style="top:560px" data-in="T('18')">小さく試して、</div>
+  <div class="a c h big r" style="top:690px" data-in="T('18')+D('18')*0.5" data-pop="1">大きく叶える。</div>
+  <div class="a c logo" style="top:960px" data-in="T('18')+D('18')+0.2">VOICE<i>UP</i></div>
+  <div class="a chips" style="top:1150px" data-in="T('18')+D('18')+0.5"><div class="chip on">1月、最初のお店で始めます</div></div>
+</div>
+
+<!-- スマホ -->
+<div id="phone" class="a"><div id="screen">
+  <div class="stat"><span>19:30</span><span>▮▮▮</span></div><div class="notch"></div>
+  <div class="scr" id="feed"><div id="feedIn">
+    <div class="apphd">VOICE<i>UP</i></div>
+    <div class="tabs"><div class="s">みんなの声</div><div>お題</div></div>
+    <div class="post"><div class="av"></div><div><b>匿名</b><p>学食、夜も開いてる日がほしい</p><span class="emp">わかる 6</span></div></div>
+    <div class="post"><div class="av" style="background:#5b8c5a"></div><div><b>匿名</b><p>駐輪場の屋根がもっと長かったら</p><span class="emp">わかる 4</span></div></div>
+    <div class="post"><div class="av" style="background:#3f7f74"></div><div><b>匿名</b><p>講義の資料、前の日に見られたら</p><span class="emp">わかる 3</span></div></div>
+    <div class="post"><div class="av" style="background:#4b6b8a"></div><div><b>匿名</b><p>空きコマに静かに作業できる場所</p><span class="emp">わかる 2</span></div></div>
+    <div class="post"><div class="av" style="background:#7a8f3c"></div><div><b>匿名</b><p>コンビニの棚に、学生向けの小さいサイズ</p><span class="emp">わかる 1</span></div></div>
+    <div class="note">※画面はイメージです</div>
+  </div></div>
+  <div class="scr" id="odai">
+    <div class="apphd">VOICE<i>UP</i></div>
+    <div class="odai"><small>このお店のお題</small><h3>このお店に、あったらうれしいことは？</h3><p>匿名でOK。声で話すと文字になります。</p>
+      <div class="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      <div class="micl">声で答える</div><div class="txt">文字で書いてもOK</div></div>
+    <div class="note">※画面はイメージです</div>
+  </div>
+  <div class="scr" id="report"><div class="rep">
+    <div class="apphd" style="padding-top:0">VOICE<i>UP</i></div>
+    <h3>1月の声レポート</h3>
+    <div class="tot">集まった声 <b>20</b> 件</div>
+    <div class="bar"><div><span style="all:unset">Web予約がほしい</span><span style="all:unset">8</span></div><span style="width:100%"></span></div>
+    <div class="bar o"><div><span style="all:unset">持ち帰りがしたい</span><span style="all:unset">5</span></div><span style="width:62%"></span></div>
+    <div class="bar o"><div><span style="all:unset">混み具合が知りたい</span><span style="all:unset">4</span></div><span style="width:50%"></span></div>
+    <div class="bar o"><div><span style="all:unset">その他</span><span style="all:unset">3</span></div><span style="width:37%"></span></div>
+    <div class="top1">いちばん多い声<br>「Web予約ができたらうれしい」</div>
+    <div class="note">※数字はイメージです</div>
+  </div></div>
+</div></div>
+
+</div>
+<script>
+const TL = window.TL;
+const SC = Object.fromEntries(TL.scenes.map(s => [s.name, s]));
+const T = i => TL.lines[i].t, D = i => TL.lines[i].d, S = n => SC[n].start, E = n => SC[n].end;
+const clamp = x => Math.max(0, Math.min(1, x));
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const back = x => { const c = 1.9; x = clamp(x); return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+function track(keys, t) {           // keys: [[time, value], ...]
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let k = 1; k < keys.length; k++) {
+    const [t1, v1] = keys[k], [t0, v0] = keys[k - 1];
+    if (t <= t1) return lerp(v0, v1, easeOut(clamp((t - t0) / (t1 - t0 || 1))));
+  }
+  return keys[keys.length - 1][1];
+}
+const els = [...document.querySelectorAll('.a[data-in]')].map(el => ({
+  el, tin: eval(el.dataset.in), tout: el.dataset.out ? eval(el.dataset.out) : null, pop: !!el.dataset.pop}));
+const hls = [...document.querySelectorAll('[data-hl]')].map(el => ({el, t: eval(el.dataset.hl)}));
+const scenes = [...document.querySelectorAll('.scene')].map(el => ({el, s: SC[el.dataset.sc]}));
+const phone = document.getElementById('phone'), feedIn = document.getElementById('feedIn');
+const scr = {feed: document.getElementById('feed'), odai: document.getElementById('odai'), report: document.getElementById('report')};
+const bars = [...document.querySelectorAll('#report .bar > span')];
+const PH_IN = T('03') - 0.25, PH_OUT = S('price') - 0.05;
+const phoneTop = [[PH_IN, 1920], [PH_IN + 0.6, 800], [S('check') - 0.1, 800], [S('check') + 0.4, 1000], [PH_OUT, 1000], [PH_OUT + 0.5, 1960]];
+
+window.setTime = function (t) {
+  for (const {el, s} of scenes) {
+    const fi = clamp((t - s.start) / 0.2), fo = clamp((s.end - t) / 0.28);
+    const o = Math.min(fi, fo);
+    el.style.opacity = o;
+    el.style.filter = fo < 1 ? `blur(${(1 - fo) * 6}px)` : 'none';
+    el.style.transform = `translateY(${(1 - fo) * -24}px)`;
+  }
+  for (const e of els) {
+    const x = clamp((t - e.tin) / (e.pop ? 0.3 : 0.38));
+    let o = t < e.tin ? 0 : easeOut(x);
+    if (e.tout !== null) o *= clamp((e.tout - t) / 0.25);
+    e.el.style.opacity = o;
+    const sc = e.pop ? (t < e.tin ? 0.6 : lerp(0.6, 1, back(x))) : 1;
+    e.el.style.transform = `translateY(${(1 - easeOut(x)) * 34}px) scale(${sc})`;
+  }
+  for (const h of hls) {
+    const on = t >= h.t;
+    h.el.classList.toggle('on', on);
+    const x = clamp((t - h.t) / 0.22);
+    h.el.style.transform = on ? `scale(${lerp(1.12, 1, easeOut(x))})` : 'none';
+  }
+  phone.style.opacity = 1;
+  phone.style.top = track(phoneTop, t) + 'px';
+  // 画面の切り替え
+  scr.feed.style.opacity = clamp((S('shop') + 0.5 - t) / 0.3);
+  scr.odai.style.opacity = Math.min(clamp((t - S('shop') - 0.2) / 0.3), clamp((S('check') + 0.45 - t) / 0.3));
+  scr.report.style.opacity = clamp((t - S('check') - 0.15) / 0.3);
+  feedIn.style.transform = `translateY(${track([[T('04'), 0], [S('ai') + 3, -180]], t)}px)`;
+  const bx = clamp((t - T('08') - 0.4) / 1.0);
+  bars.forEach((b, k) => b.style.transform = `scaleX(${easeOut(clamp(bx * 1.6 - k * 0.2))})`);
+  bars.forEach(b => b.style.transformOrigin = 'left');
+};
+window.setTime(0);
+window.READY = true;
+</script>
+</body></html>
